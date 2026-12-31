@@ -1,7 +1,7 @@
 {
   "name": "MY TIER",
   "short_name": "MY TIER",
-  "description": "漫画・アニメ・映画・ドラマ・番組・楽曲のtier表を作るアプリ",
+  "description": "漫画・小説・アニメ・映画・ドラマ・番組・楽曲のtier表を作るアプリ",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

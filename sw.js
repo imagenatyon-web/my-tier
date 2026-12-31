@@ -3,7 +3,7 @@
    - HTML: ネットワーク優先（更新がすぐ反映される。オフライン時はキャッシュ）
    - アイコン等の静的ファイル: キャッシュ優先
    - 検索APIや表紙画像など他オリジンへの通信には一切関与しない */
-var CACHE_NAME = "my-tier-v0.5.1";
+var CACHE_NAME = "my-tier-v0.7.2";
 var CORE_ASSETS = [
   "./",
   "./index.html",

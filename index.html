@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#161616">
-<meta name="description" content="漫画・アニメ・映画・ドラマ・番組・楽曲のtier表を作るアプリ">
+<meta name="description" content="漫画・小説・アニメ・映画・ドラマ・番組・楽曲のtier表を作るアプリ">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
@@ -21,14 +21,19 @@
     background:#161616;color:#f2f2f2;
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
     -webkit-user-select:none;user-select:none;
-    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 24px);
+    display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;
   }
-  body.has-actionbar{padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 150px)}
   input,textarea,select{-webkit-user-select:text;user-select:text}
   button{font-family:inherit;cursor:pointer;min-height:40px}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 10px}
+  .wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 10px}
+  /* 本文だけがスクロールする。配置バーが出るとこの領域が押し縮み、コンテンツに重ならない */
+  .scroll-area{
+    flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 20px);
+  }
 
-  header{position:sticky;top:0;z-index:40;background:rgba(22,22,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid #2c2c2c}
+  header{flex:0 0 auto;z-index:40;background:#161616;border-bottom:1px solid #2c2c2c}
   .head-in{max-width:1080px;margin:0 auto;padding:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .logo-wrap{display:flex;align-items:baseline;gap:7px;flex:0 0 auto}
   /* ロゴ候補2の直立版: MY=真鍮 / TIER=白、太字ゴシック・字間少し広め */
@@ -62,6 +67,7 @@
 
   /* 検索画面（全画面） */
   body.search-open{overflow:hidden}
+  body.search-open .scroll-area{overflow:hidden}
   .search-screen{position:fixed;inset:0;z-index:70;background:#161616;display:flex;flex-direction:column}
   .search-screen[hidden]{display:none}
   .search-head{
@@ -144,20 +150,29 @@
   .add-rank{width:100%;background:transparent;border:1.5px dashed #444;color:#999;border-radius:14px;font-size:14px;font-weight:700;margin:2px 0 14px}
 
   .pool-head{display:flex;align-items:center;gap:8px;margin:16px 2px 8px}
-  .pool-head h2{font-size:16px;margin:0;font-weight:900}
-  .pool-head p{font-size:11.5px;color:#888;margin:0}
+  .pool-head h2{font-size:16px;margin:0;font-weight:900;flex:0 0 auto;white-space:nowrap}
+  .pool-head p{font-size:11.5px;color:#888;margin:0;flex:1 1 auto;min-width:0}
   .pool{background:#202020;border:1px solid #2e2e2e;border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:4px;min-height:calc(var(--card,76px) + 16px)}
   .pool.drop-hint{outline:2px dashed #c9a45c;outline-offset:-2px}
   .pool-empty{color:#777;font-size:13px;padding:14px 6px;line-height:1.6}
 
-  /* 下部アクションバー */
+  /* 下部アクションバー: 画面に重ねず、下からスライドインしてスクロール領域を押し縮める。
+     高さは中身（ランク数）に合わせて自動で決まるので、下部コンテンツが隠れることはない */
   .actionbar{
-    position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(28,28,28,.97);
-    border-top:1px solid #3a3a3a;padding:10px 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    transform:translateY(110%);transition:transform .18s ease;
+    flex:0 0 auto;display:grid;grid-template-rows:0fr;background:#1c1c1c;
+    box-shadow:inset 0 1px 0 #3a3a3a;transition:grid-template-rows .26s ease;
   }
-  .actionbar.show{transform:translateY(0)}
-  .ab-in{max-width:1080px;margin:0 auto}
+  .actionbar.show{grid-template-rows:1fr}
+  .ab-clip{overflow:hidden;min-height:0}
+  .ab-in{
+    max-width:1080px;margin:0 auto;
+    padding:10px 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateY(28px);transition:transform .26s ease;
+  }
+  .actionbar.show .ab-in{transform:translateY(0)}
+  @media (prefers-reduced-motion: reduce){
+    .actionbar,.ab-in{transition:none}
+  }
   .ab-title{font-size:13px;font-weight:800;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ab-title span{color:#999;font-weight:600}
   .ab-row{display:flex;gap:6px;flex-wrap:wrap}
@@ -194,6 +209,7 @@
   .seg{display:flex;gap:6px}
   .seg button{flex:1;background:#2d2d2d;border:1px solid #3a3a3a;color:#ccc;border-radius:10px;font-size:14px;font-weight:800;min-height:44px}
   .seg button.on{background:#f2f2f2;color:#161616}
+  .seg.ratio button{font-size:15px;padding:0 2px;white-space:nowrap}
   .palette{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
   .swatch{width:42px;height:42px;border-radius:11px;border:3px solid transparent;padding:0;min-height:42px}
   .swatch.on{border-color:#fff;box-shadow:0 0 0 2px #161616}
@@ -237,26 +253,36 @@
     max-width:92vw;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.5);
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
-  body.has-actionbar .toast{bottom:calc(170px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.has-actionbar .toast{bottom:calc(var(--actionbar-h,180px) + 14px)}
 </style>
 </head>
 <body>
 <header>
   <div class="head-in">
-    <div class="logo-wrap"><div class="logo" aria-label="MY TIER"><span class="my">MY</span> TIER</div><div class="ver">v0.5.1</div></div>
+    <div class="logo-wrap"><div class="logo" aria-label="MY TIER"><span class="my">MY</span> TIER</div><div class="ver">v0.7.2</div></div>
     <select id="boardSelect" aria-label="tier表を選ぶ"></select>
     <button class="hbtn" id="newBoardBtn" type="button">＋新規</button>
     <button class="hbtn" id="menuBtn" type="button" aria-label="メニュー">☰</button>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap scroll-area" id="scrollArea">
   <div class="toolbar">
     <button class="tbtn primary" id="toggleSearchBtn" type="button"><svg class="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 L20.6 20.6" stroke="#c9a45c" stroke-width="2"/></svg><span>検索して追加</span></button>
     <button class="tbtn" id="localAddBtn" type="button">＋ ローカルから追加</button>
     <button class="tbtn" id="pngBtn" type="button">PNG書き出し</button>
   </div>
 
+
+  <div class="board-title" id="boardTitle"></div>
+  <div id="tiers"></div>
+  <button class="add-rank" id="addRankBtn" type="button">＋ ランクを追加</button>
+
+  <div class="pool-head">
+    <h2>未配置</h2>
+    <p>タップで選択 → 下のボタン／移動先の行をタップ</p>
+  </div>
+  <div class="pool" id="pool"></div>
 </main>
 
 <div class="search-screen" id="searchPanel" hidden role="dialog" aria-label="作品を検索して追加">
@@ -270,40 +296,27 @@
       <button id="searchBtn" type="button"><svg class="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 L20.6 20.6" stroke="#c9a45c" stroke-width="2"/></svg><span>検索</span></button>
     </div>
     <div class="chips" id="catChips"></div>
-    <div class="src-note">日本の表紙・ポスター優先（漫画・アニメはAniList＋Bangumi、映画はアニメ映画ポスター＋Bangumi、ドラマ・番組はBangumi＋TMDB（キー設定時は日本版ポスター最優先で、シーズンごとに選んで追加できます）、楽曲はiTunes）。ワンピース／onepieceのような表記ゆれ・別名でも検索できます。サブスク（Netflix・U-NEXT等）のサムネは直接取得できないため、日本版ポスターが出る検索先を使っています。候補をタップで「未配置」に追加、そのまま続けて追加できます。</div>
+    <div class="src-note">日本版の表紙・ポスター優先。漫画・小説・アニメ：AniList／Bangumi、小説：Apple Books、映画・ドラマ・番組：Bangumi／TMDB、楽曲：iTunes。タップで未配置へ追加。</div>
     <div class="tmdb-credit" id="tmdbCredit" hidden>This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
     <div class="tmdb-banner" id="tmdbBanner" hidden>
-      <p>海外作品や番組（ラブ トランジット、バチェラー、RAPSTARなど）は今の検索先に載っていないことが多いです。TMDB（無料）のAPIキーを入れると日本版ポスターで検索でき、シーズンごとの追加もできます。</p>
+      <p>海外作品・番組は、TMDBキー（無料）で日本版ポスター検索＋シーズン別追加ができます。</p>
       <div class="tmdb-row">
         <input id="tmdbKeyInput" type="text" placeholder="TMDB APIキーを貼り付け" autocomplete="off">
         <button id="tmdbKeySave" type="button">保存</button>
       </div>
-      <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDBのAPI設定ページを開く（無料登録）</a>
+      <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDBのAPI設定ページ（無料登録）</a>
     </div>
   </div></div>
   <div class="search-scroll" id="searchScroll"><div class="search-scroll-in">
-    <div id="searchBody"><div class="search-msg">作品名・番組名・曲名を入力して検索してください。</div></div>
+    <div id="searchBody"><div class="search-msg">作品名・番組名・曲名を入力してください。</div></div>
   </div></div>
 </div>
 
-<main class="wrap">
-
-  <div class="board-title" id="boardTitle"></div>
-  <div id="tiers"></div>
-  <button class="add-rank" id="addRankBtn" type="button">＋ ランクを追加</button>
-
-  <div class="pool-head">
-    <h2>未配置</h2>
-    <p>カードをタップして選択 → 下のボタンか、移動先の行をタップ</p>
-  </div>
-  <div class="pool" id="pool"></div>
-</main>
-
 <div class="actionbar" id="actionbar">
-  <div class="ab-in">
+  <div class="ab-clip"><div class="ab-in" id="abIn">
     <div class="ab-title" id="abTitle"></div>
     <div class="ab-row" id="abRow"></div>
-  </div>
+  </div></div>
 </div>
 
 <div class="overlay" id="overlay" hidden>
@@ -388,9 +401,10 @@ var CATS = [
   {id:"movie", label:"映画"},
   {id:"drama", label:"ドラマ"},
   {id:"tv",    label:"番組"},
-  {id:"music", label:"楽曲"}
+  {id:"music", label:"楽曲"},
+  {id:"novel", label:"小説"}
 ];
-var CAT_LABEL = {manga:"漫画", anime:"アニメ", movie:"映画", drama:"ドラマ", tv:"番組", music:"楽曲", other:"その他"};
+var CAT_LABEL = {manga:"漫画", anime:"アニメ", movie:"映画", drama:"ドラマ", tv:"番組", music:"楽曲", novel:"小説", other:"その他"};
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function esc(s){
@@ -406,14 +420,14 @@ function makeBoard(name){
 }
 function defaultState(){
   var b = makeBoard("漫画");
-  return {boards:[b], activeBoardId:b.id, settings:{cardSize:76, showTitle:true, showArtist:true, tmdbKey:"", pngTitleScale:0.7, pngShowBoardTitle:true, pngShowTileTitle:true}};
+  return {boards:[b], activeBoardId:b.id, settings:{cardSize:76, showTitle:true, showArtist:true, showAuthor:true, tmdbKey:"", pngTitleScale:0.7, pngTitleMode:"fit", pngShowBoardTitle:true, pngShowTileTitle:true, pngTileRatio:"1:1", pngCropPos:"center"}};
 }
 var state;
 try{
   var raw = localStorage.getItem(LS_KEY);
   state = raw ? JSON.parse(raw) : defaultState();
   if(!state.boards || !state.boards.length) state = defaultState();
-  if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, tmdbKey:"", pngTitleScale:0.7, pngShowBoardTitle:true, pngShowTileTitle:true};
+  if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, showAuthor:true, tmdbKey:"", pngTitleScale:0.7, pngTitleMode:"fit", pngShowBoardTitle:true, pngShowTileTitle:true, pngTileRatio:"1:1", pngCropPos:"center"};
 }catch(e){ state = defaultState(); }
 state.boards.forEach(function(b){
   if(!("theme" in b)){
@@ -434,7 +448,7 @@ function board(){
 }
 function save(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-  catch(e){ toast("保存容量が不足しています。不要なカードを削除するか、バックアップ後に整理してください"); }
+  catch(e){ toast("保存容量が不足しています。カードを整理してください"); }
 }
 function toast(msg){
   var t = document.getElementById("toast");
@@ -600,15 +614,29 @@ function migrateRemoteImages(){
 }
 
 /* ============ 検索ソース ============ */
-function searchAniList(q, type, cat){
-  var query = "query ($search: String, $type: MediaType) { Page(perPage: 25) { media(search: $search, type: $type, sort: SEARCH_MATCH) { id format title { native romaji english } coverImage { large medium } startDate { year } } } }";
-  return fetch("https://graphql.anilist.co", {
-    method:"POST",
-    headers:{"Content-Type":"application/json", "Accept":"application/json"},
-    body:JSON.stringify({query:query, variables:{search:q, type:type}})
-  }).then(function(r){ if(!r.ok) throw new Error("anilist"); return r.json(); })
-  .then(function(json){
+/* formats指定時はformat_inで絞る（漫画=MANGA/ONE_SHOT、小説=NOVEL）。
+   絞り込みクエリが失敗したら通常検索に落として、formatでクライアント側でも振り分ける */
+function searchAniList(q, type, cat, formats){
+  function run(useFormats){
+    var query = useFormats
+      ? "query ($search: String, $type: MediaType, $formats: [MediaFormat]) { Page(perPage: 25) { media(search: $search, type: $type, format_in: $formats, sort: SEARCH_MATCH) { id format title { native romaji english } coverImage { large medium } startDate { year } } } }"
+      : "query ($search: String, $type: MediaType) { Page(perPage: 25) { media(search: $search, type: $type, sort: SEARCH_MATCH) { id format title { native romaji english } coverImage { large medium } startDate { year } } } }";
+    var variables = {search:q, type:type};
+    if(useFormats) variables.formats = formats;
+    return fetch("https://graphql.anilist.co", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "Accept":"application/json"},
+      body:JSON.stringify({query:query, variables:variables})
+    }).then(function(r){ if(!r.ok) throw new Error("anilist"); return r.json(); })
+    .then(function(json){
+      if(json.errors && !(json.data && json.data.Page)) throw new Error("anilist");
+      return json;
+    });
+  }
+  var request = formats ? run(true).catch(function(){ return run(false); }) : run(false);
+  return request.then(function(json){
     var media = (json.data && json.data.Page && json.data.Page.media) || [];
+    if(formats) media = media.filter(function(m){ return formats.indexOf(m.format) >= 0; });
     return media.map(function(m){
       return {
         title:(m.title && (m.title.native || m.title.romaji || m.title.english)) || "",
@@ -639,7 +667,7 @@ function searchBangumi(q, type, cat){
         title:s.name || "",
         img:img,
         altImgUrls:uniqUrls(s.images ? [s.images.common, s.images.medium] : []).filter(function(u){ return u !== img; }),
-        year:year, cat:cat, source:"Bangumi",
+        year:year, cat:cat, source:"Bangumi", author:"", bangumiId:s.id,
         sourceId:"bangumi-" + type + "-" + s.id
       };
     }).filter(function(x){ return x.title; });
@@ -697,6 +725,33 @@ function searchITunes(q, entity){
     }).filter(function(x){ return x.title && x.sourceId.indexOf("undefined") < 0; });
   });
 }
+/* 一般文芸の検索（Apple Books / iTunes電子書籍検索）。キー不要・CORS可で、
+   著者名＋タイトルでも表紙付きで引ける（例:「重松清 季節風 春」→ 季節風 春 が先頭） */
+function searchAppleBooks(q){
+  var url = "https://itunes.apple.com/search?term=" + encodeURIComponent(q) +
+            "&media=ebook&entity=ebook&country=JP&lang=ja_jp&limit=25";
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error("applebooks " + r.status); return r.json(); })
+  .then(function(json){
+    return ((json && json.results) || []).map(function(s){
+      /* 漫画単行本は小説カテゴリに入れない */
+      var genres = (s.genres || []).join(" ");
+      if(/マンガ|コミック|グラフィックノベル/.test(genres)) return null;
+      var art = s.artworkUrl100 || "";
+      var img = art.replace("100x100bb", "600x600bb");
+      var alt = art.replace("100x100bb", "300x300bb");
+      var m = String(s.releaseDate || "").match(/(\d{4})/);
+      return {
+        title:s.trackName || "",
+        artist:s.artistName || "",
+        author:s.artistName || "",
+        img:img,
+        altImgUrls:uniqUrls([alt, art]).filter(function(u){ return u !== img; }),
+        year:m ? m[1] : null, cat:"novel", source:"Apple Books",
+        sourceId:"applebooks-" + s.trackId
+      };
+    }).filter(function(x){ return x && x.title && x.sourceId.indexOf("undefined") < 0; });
+  });
+}
 function normalizeTitle(t){
   var s = String(t == null ? "" : t);
   if(s.normalize) s = s.normalize("NFKC");
@@ -742,7 +797,27 @@ var TITLE_ALIASES = [
   [["バチェラー"], "バチェラー・ジャパン"],
   [["バチェロレッテ"], "バチェロレッテ・ジャパン"],
   [["ラップスター"], "RAPSTAR"],
-  [["テラスハウス"], "TERRACE HOUSE"]
+  [["テラスハウス"], "TERRACE HOUSE"],
+  [["スケットダンス"], "SKET DANCE"],
+  [["サカモトデイズ"], "SAKAMOTO DAYS"],
+  [["マッシュル"], "マッシュル-MASHLE-"],
+  [["ディーグレイマン"], "D.Gray-man"],
+  [["ベック"], "BECK"],
+  [["パンドラハーツ"], "Pandora Hearts"],
+  [["フリーレン"], "葬送のフリーレン"],
+  [["薬屋"], "薬屋のひとりごと"],
+  [["ブラクロ"], "ブラッククローバー"],
+  [["ハイキュー"], "ハイキュー!!"],
+  [["ダイヤのエース"], "ダイヤのA"],
+  [["テニプリ"], "テニスの王子様"],
+  [["リボーン"], "家庭教師ヒットマンREBORN!"],
+  [["金カム"], "ゴールデンカムイ"],
+  [["文スト"], "文豪ストレイドッグス"],
+  [["転スラ"], "転生したらスライムだった件"],
+  [["かぐや様"], "かぐや様は告らせたい"],
+  [["ぼざろ"], "ぼっち・ざ・ろっく！"],
+  [["リコリコ"], "リコリス・リコイル"],
+  [["チェーンソーマン"], "チェンソーマン"]
 ];
 var TITLE_ALIAS_MAP = {};
 TITLE_ALIASES.forEach(function(pair){
@@ -777,7 +852,8 @@ function hasKana(t){ return /[ぁ-んァ-ヶー]/.test(String(t || "")); }
 /* 一致度 > 日本語タイトル > 画像あり > ソース優先度 の辞書式キーで並べ替える */
 function resultKey(item, queries, cat){
   var nqs = (Array.isArray(queries) ? queries : [queries]).map(normalizeTitle).filter(Boolean);
-  var titles = [item.title].concat(item.alt || [], item.artist ? [item.artist, item.title + " " + item.artist] : []);
+  var sub = item.artist || item.author || "";
+  var titles = [item.title].concat(item.alt || [], sub ? [sub, item.title + " " + sub, sub + " " + item.title] : []);
   var match = 0;
   titles.forEach(function(t){
     var nt = normalizeTitle(t);
@@ -794,6 +870,7 @@ function resultKey(item, queries, cat){
   var source = 0;
   if(item.source === "TMDB") source = 40;
   else if(item.source === "iTunes") source = 30;
+  else if(item.source === "Apple Books") source = 35;
   else if(item.source === "AniList") source = (cat === "movie" && item.format !== "MOVIE") ? 0 : 30;
   else if(item.source === "Bangumi") source = 10;
   return [match, hasKana(item.title) ? 1 : 0, item.img ? 1 : 0, source];
@@ -817,8 +894,21 @@ function runSearch(){
     variants.slice(0, limit).forEach(function(v){ jobs.push(fn(v)); });
   }
   if(cat === "all" || cat === "manga"){
-    eachVariant(lim, function(v){ return searchAniList(v, "MANGA", "manga"); });
+    eachVariant(lim, function(v){ return searchAniList(v, "MANGA", "manga", ["MANGA", "ONE_SHOT"]); });
     eachVariant(lim, function(v){ return searchBangumi(v, 1, "manga"); });
+  }
+  if(cat === "all" || cat === "novel"){
+    eachVariant(lim, function(v){ return searchAniList(v, "MANGA", "novel", ["NOVEL"]); });
+    /* Bangumiの書籍検索は漫画側と同一結果になるため、「すべて」では二重に出さない
+       （小説タブでは小説として出す。「すべて」でBangumi書籍が小説と一致した分は
+         重複除去のところで小説側に寄せる） */
+    if(cat === "novel"){
+      eachVariant(lim, function(v){ return searchBangumi(v, 1, "novel"); });
+    }
+    /* 一般文芸はApple Books（キー不要）。リクエスト数に配慮して2バリエーションまで */
+    variants.slice(0, 2).forEach(function(v){
+      jobs.push(searchAppleBooks(v));
+    });
   }
   if(cat === "all" || cat === "anime"){
     eachVariant(lim, function(v){ return searchAniList(v, "ANIME", "anime"); });
@@ -870,13 +960,23 @@ function runSearch(){
         var found = -1;
         for(var i = 0; i < merged.length; i++){
           var ex = merged[i];
-          if(ex.cat !== item.cat) continue;
+          /* 漫画⇔小説だけはカテゴリ違いでも重複候補にする。ただしBangumiの書籍
+             （漫画か小説か判別できない）を含む組だけを1件にまとめ、AniListの漫画と
+             小説のように確実に別作品の組は両方残す。まとまった場合はランキングの
+             高い小説側（AniList/Apple Books）が残り、「小説」表示になる */
+          var bookPair = (ex.cat === "manga" && item.cat === "novel") ||
+                         (ex.cat === "novel" && item.cat === "manga");
+          if(ex.cat !== item.cat && !bookPair) continue;
           if(ex.subtype && item.subtype && ex.subtype !== item.subtype) continue;
-          if(ex.artist && item.artist && normalizeTitle(ex.artist) !== normalizeTitle(item.artist)) continue;
-          if(ex.year && item.year && Math.abs(Number(ex.year) - Number(item.year)) > 1) continue;
+          if((ex.artist || ex.author) && (item.artist || item.author) && normalizeTitle(ex.artist || ex.author) !== normalizeTitle(item.artist || item.author)) continue;
+          /* 小説は版（単行本/文庫）で年が大きくずれるため、年では重複判定を弾かない */
+          if(ex.cat !== "novel" && item.cat !== "novel" &&
+             ex.year && item.year && Math.abs(Number(ex.year) - Number(item.year)) > 1) continue;
           var exKeys = titleKeys(ex);
           var hit = keys.some(function(k){ return exKeys.indexOf(k) >= 0; });
-          if(hit){ found = i; break; }
+          if(!hit) continue;
+          if(ex.cat !== item.cat && ex.source !== "Bangumi" && item.source !== "Bangumi") continue;
+          found = i; break;
         }
         if(found < 0){ merged.push(item); return; }
         /* 重複は良い方を残し、捨てる側の画像を代替画像として引き継ぐ */
@@ -892,6 +992,8 @@ function runSearch(){
           .filter(function(t){ return t && t !== winner.title; });
         if(!winner.year && loser.year) winner.year = loser.year;
         if(!winner.artist && loser.artist) winner.artist = loser.artist;
+        if(!winner.author && loser.author) winner.author = loser.author;
+        if(!winner.bangumiId && loser.bangumiId) winner.bangumiId = loser.bangumiId;
         if(!winner.subtype && loser.subtype) winner.subtype = loser.subtype;
         winner._order = Math.min(winner._order, loser._order);
         merged[found] = winner;
@@ -900,11 +1002,11 @@ function runSearch(){
     merged.sort(function(a, b){ return compareKeys(a._key, b._key) || (a._order - b._order); });
     searchResults = merged;
     if(okCount === 0){
-      $("searchBody").innerHTML = '<div class="search-msg">通信エラーで検索できませんでした。<br>接続を確認してもう一度お試しください。</div>';
+      $("searchBody").innerHTML = '<div class="search-msg">通信エラーです。接続を確認して再試行してください。</div>';
       return;
     }
     if(!merged.length){
-      $("searchBody").innerHTML = '<div class="search-msg">「' + esc(q) + '」は見つかりませんでした。<br>表記を変えるか、カテゴリを切り替えてみてください。</div>';
+      $("searchBody").innerHTML = '<div class="search-msg">「' + esc(q) + '」は見つかりませんでした。表記やカテゴリを変えてみてください。</div>';
       return;
     }
     renderResults();
@@ -928,7 +1030,7 @@ function renderResults(){
     html += '<div class="rt">' + esc(r.title) + "</div>";
     html += '<div class="rm">' + esc(CAT_LABEL[r.cat] || r.cat) +
             (r.subtype ? "（" + (r.subtype === "album" ? "アルバム" : "曲") + "）" : "") +
-            (r.artist ? " · " + esc(r.artist) : "") +
+            ((r.artist || r.author) ? " · " + esc(r.artist || r.author) : "") +
             (r.year ? " · " + esc(r.year) : "") + " · " + esc(r.source) +
             (isTmdbTv(r) ? " · シーズン選択" : "") +
             (variantAdded ? ' <span class="added-tag">追加済みあり</span>' :
@@ -1043,7 +1145,7 @@ function openSeasonSheet(r){
       return;
     }
     var html = "<h3>" + esc(r.title) + "</h3>" +
-      '<div class="note" style="margin:0 0 12px">追加するシーズンを選んでください（番組全体でも追加できます）。</div>' +
+      '<div class="note" style="margin:0 0 12px">追加するシーズンを選んでください。</div>' +
       '<div class="season-list">';
     options.forEach(function(o, i){
       var added = isAdded(o.sourceId);
@@ -1076,20 +1178,55 @@ function openSeasonSheet(r){
     addResultItem(r);
   });
 }
+/* Bangumiの検索結果には作者がないため、小説の追加時に詳細（infobox）から取る。
+   取れなければ空文字のまま追加する */
+function fetchBangumiAuthor(r){
+  if(!r || r.cat !== "novel") return Promise.resolve("");
+  if(r.author) return Promise.resolve(r.author);
+  var id = r.bangumiId ||
+    (r.source === "Bangumi" && r.sourceId ? String(r.sourceId).split("-").pop() : "");
+  if(!/^\d+$/.test(String(id))) return Promise.resolve("");
+  var opts = {}, timer = null;
+  if(window.AbortController){
+    var ctrl = new AbortController();
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function(){ ctrl.abort(); }, 6000);
+  }
+  function clear(){ if(timer) clearTimeout(timer); }
+  return fetch("https://api.bgm.tv/v0/subjects/" + encodeURIComponent(id), opts)
+  .then(function(res){ clear(); if(!res.ok) throw new Error("bangumi detail"); return res.json(); })
+  .then(function(json){
+    var box = (json && json.infobox) || [];
+    for(var i=0;i<box.length;i++){
+      if(["作者", "著者", "作家"].indexOf(box[i].key) < 0) continue;
+      var v = box[i].value;
+      if(Array.isArray(v)){
+        return v.map(function(x){ return (x && x.v) || x || ""; }).filter(Boolean).join("、");
+      }
+      return String(v || "").trim();
+    }
+    return "";
+  }).catch(function(){ clear(); return ""; });
+}
 function addResultItem(r){
   if(!r) return;
   if(isAdded(r.sourceId)){ toast("すでに追加されています"); return; }
   var b = board();
   toast("「" + r.title + "」を取り込み中…");
-  /* 本画像→代替画像の順に直接/weservを試し、成功したものをdataURLで保存する */
-  importImageCandidates(imageCandidates(r)).then(function(dataUrl){
+  /* 本画像→代替画像の順に直接/weservを試し、成功したものをdataURLで保存する。
+     小説は作者名も並行して取る（Bangumiは詳細から） */
+  Promise.all([importImageCandidates(imageCandidates(r)), fetchBangumiAuthor(r)])
+  .then(function(res){
+    var dataUrl = res[0];
     if(isAdded(r.sourceId)) return;
     var item = {
       id:uid(), title:r.title, cat:r.cat,
       img:dataUrl || r.img || "",
       altImgUrls:(r.altImgUrls || []).slice(),
       altImgUrl:r.altImgUrl || "",
-      artist:r.artist || "", subtype:r.subtype || "",
+      artist:(r.cat === "novel" ? "" : r.artist || ""),
+      author:(r.cat === "novel" ? (res[1] || r.author || r.artist || "") : ""),
+      subtype:r.subtype || "",
       source:r.source, sourceId:r.sourceId, year:r.year || null,
       tmdbId:r.tmdbId || null, tmdbKind:r.tmdbKind || "",
       seasonNumber:(r.seasonNumber == null ? null : r.seasonNumber)
@@ -1097,7 +1234,7 @@ function addResultItem(r){
     b.items[item.id] = item;
     b.pool.push(item.id);
     save(); render(); renderResults();
-    toast("「" + r.title + "」を未配置に追加しました" + (r.img && !dataUrl ? "（画像の取り込みに失敗したため、書き出し時に再試行します）" : ""));
+    toast("「" + r.title + "」を未配置に追加しました" + (r.img && !dataUrl ? "（画像は書き出し時に再試行）" : ""));
   });
 }
 
@@ -1107,14 +1244,30 @@ function titleColor(title){
   for(var i=0;i<title.length;i++) h = (h * 31 + title.charCodeAt(i)) % 360;
   return "hsl(" + h + ",45%,38%)";
 }
-/* 楽曲のアーティスト併記（設定オン＋楽曲＋アーティスト名があるときだけ） */
+/* 併記名: 楽曲=アーティスト（showArtist）、小説=作者（showAuthor）。設定は別々。
+   旧データで小説の作者がartistに入っている場合はそれを使う */
+function authorFor(item){
+  return item ? (item.author || (item.cat === "novel" ? item.artist || "" : "")) : "";
+}
 function showArtistFor(item){
   return !!(item && item.cat === "music" && item.artist && state.settings.showArtist !== false);
+}
+function showAuthorFor(item){
+  return !!(item && item.cat === "novel" && authorFor(item) && state.settings.showAuthor !== false);
+}
+function subNameFor(item){
+  if(showArtistFor(item)) return item.artist;
+  if(showAuthorFor(item)) return authorFor(item);
+  return "";
+}
+function rawSubNameFor(item){
+  if(!item) return "";
+  return item.cat === "music" ? item.artist || "" : authorFor(item);
 }
 function titleOnlyHTML(item){
   return '<span class="title-only" style="background:' + titleColor(item.title) + '">' +
     "<span>" + esc(item.title) + "</span>" +
-    (showArtistFor(item) ? '<span class="to-artist">' + esc(item.artist) + "</span>" : "") +
+    (subNameFor(item) ? '<span class="to-artist">' + esc(subNameFor(item)) + "</span>" : "") +
     "</span>";
 }
 function cardHTML(item){
@@ -1124,7 +1277,7 @@ function cardHTML(item){
     inner = '<img src="' + esc(item.img) + '" alt="" draggable="false" referrerpolicy="no-referrer" data-card-img="' + esc(item.id) + '">' +
             (state.settings.showTitle
               ? '<span class="ct"><span class="ct-title">' + esc(item.title) + "</span>" +
-                (showArtistFor(item) ? '<span class="ct-artist">' + esc(item.artist) + "</span>" : "") + "</span>"
+                (subNameFor(item) ? '<span class="ct-artist">' + esc(subNameFor(item)) + "</span>" : "") + "</span>"
               : "");
   }else{
     inner = titleOnlyHTML(item);
@@ -1152,7 +1305,7 @@ function render(){
   if(b.pool.length){
     $("pool").innerHTML = b.pool.map(function(id){ return b.items[id] ? cardHTML(b.items[id]) : ""; }).join("");
   }else{
-    $("pool").innerHTML = '<div class="pool-empty">まだ何もありません。上の「検索して追加」から作品を探すか、「ローカルから追加」で画像を入れてください。</div>';
+    $("pool").innerHTML = '<div class="pool-empty">まだありません。「検索して追加」か「ローカルから追加」からどうぞ。</div>';
   }
   bindCards();
   renderActionBar();
@@ -1176,8 +1329,14 @@ function bindCards(){
     el.addEventListener("click", function(e){
       e.stopPropagation();
       var id = el.getAttribute("data-card");
-      selectedId = (selectedId === id) ? null : id;
+      var selecting = selectedId !== id;
+      var barWasOpen = $("actionbar").classList.contains("show");
+      selectedId = selecting ? id : null;
       render();
+      /* 選択したカードが、押し出されたバーで画面外にならない位置まで自動でスクロール。
+         バーが開くアニメーション中は、終わってから最終位置で判定する。
+         移動後・選択解除時はスクロールしない */
+      if(selecting) scrollCardIntoView(id, barWasOpen ? 0 : 280);
     });
     el.addEventListener("dragstart", function(e){
       e.dataTransfer.setData("text/plain", el.getAttribute("data-card"));
@@ -1228,12 +1387,28 @@ function destList(dest){
   for(var i=0;i<b.tiers.length;i++) if(b.tiers[i].id === dest) return b.tiers[i].itemIds;
   return b.pool;
 }
-function moveItem(itemId, dest){
+/* 連続配置のときに「未配置」見出しの画面上の位置を保ち、タイルがズレて見えなくなるのを防ぐ */
+function capturePoolAnchor(){
+  var area = $("scrollArea"), head = document.querySelector(".pool-head");
+  if(!area || !head) return null;
+  return head.getBoundingClientRect().top - area.getBoundingClientRect().top;
+}
+function restorePoolAnchor(top){
+  if(top == null) return;
+  var area = $("scrollArea"), head = document.querySelector(".pool-head");
+  if(!area || !head) return;
+  var dy = (head.getBoundingClientRect().top - area.getBoundingClientRect().top) - top;
+  if(dy) area.scrollTop += dy;
+}
+function moveItem(itemId, dest, keepPoolInPlace){
   var loc = locate(itemId);
   if(!loc) return;
+  var anchor = (keepPoolInPlace && (loc.dest === "pool" || dest === "pool"))
+    ? capturePoolAnchor() : null;
   loc.list.splice(loc.index, 1);
   destList(dest).push(itemId);
   save(); render();
+  restorePoolAnchor(anchor);
 }
 function moveItemBefore(itemId, targetId){
   var loc = locate(itemId), tLoc = locate(targetId);
@@ -1255,25 +1430,54 @@ function shiftItem(itemId, dir){
 }
 function deleteItem(itemId){
   var b = board(), loc = locate(itemId);
+  var anchor = (loc && loc.dest === "pool") ? capturePoolAnchor() : null;
   if(loc) loc.list.splice(loc.index, 1);
   delete b.items[itemId];
   if(selectedId === itemId) selectedId = null;
   save(); render();
+  restorePoolAnchor(anchor);
   if(searchResults.length) renderResults();
 }
 
+/* 選択したカードがスクロール領域の外（バーの裏側になる位置）に出ていたら、見えるまでスクロールする */
+function scrollCardIntoView(id, delay){
+  setTimeout(function(){
+    requestAnimationFrame(function(){
+      var el = document.querySelector('[data-card="' + id + '"]');
+      var area = $("scrollArea");
+      if(!el || !area || selectedId !== id) return;
+      var rect = el.getBoundingClientRect();
+      var areaRect = area.getBoundingClientRect();
+      var visibleBottom = areaRect.bottom - 12;
+      var visibleTop = areaRect.top + 8;
+      var dy = 0;
+      if(rect.bottom > visibleBottom) dy = rect.bottom - visibleBottom;
+      else if(rect.top < visibleTop) dy = rect.top - visibleTop;
+      if(dy){
+        var reduce = window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        area.scrollBy({top:dy, behavior:reduce ? "auto" : "smooth"});
+      }
+    });
+  }, delay || 0);
+}
 function renderActionBar(){
   var bar = $("actionbar");
   var b = board();
   var item = selectedId ? b.items[selectedId] : null;
   if(!item){
     bar.classList.remove("show");
+    bar.setAttribute("aria-hidden", "true");
+    bar.inert = true;
     document.body.classList.remove("has-actionbar");
+    document.documentElement.style.setProperty("--actionbar-h", "0px");
     return;
   }
   bar.classList.add("show");
+  bar.removeAttribute("aria-hidden");
+  bar.inert = false;
   document.body.classList.add("has-actionbar");
-  $("abTitle").innerHTML = esc(item.title) + (item.artist ? " <span>" + esc(item.artist) + "</span>" : "") +
+  $("abTitle").innerHTML = esc(item.title) + (rawSubNameFor(item) ? " <span>" + esc(rawSubNameFor(item)) + "</span>" : "") +
     " <span>" + esc(CAT_LABEL[item.cat] || "") +
     (item.year ? " · " + esc(item.year) : "") + "</span>";
   var html = b.tiers.map(function(t){
@@ -1286,8 +1490,10 @@ function renderActionBar(){
   html += '<button type="button" class="ab-btn danger" id="abDelete">削除</button>';
   html += '<button type="button" class="ab-btn" id="abClose">閉じる</button>';
   $("abRow").innerHTML = html;
+  /* バーの実高さをトーストの位置決めに使う（中身で高さが変わるため毎回測る） */
+  document.documentElement.style.setProperty("--actionbar-h", $("abIn").offsetHeight + "px");
   Array.prototype.forEach.call($("abRow").querySelectorAll("[data-move]"), function(el){
-    el.addEventListener("click", function(){ moveItem(item.id, el.getAttribute("data-move")); });
+    el.addEventListener("click", function(){ moveItem(item.id, el.getAttribute("data-move"), true); });
   });
   $("abLeft").addEventListener("click", function(){ shiftItem(item.id, -1); });
   $("abRight").addEventListener("click", function(){ shiftItem(item.id, 1); });
@@ -1297,7 +1503,7 @@ function renderActionBar(){
     });
   });
   $("abDelete").addEventListener("click", function(){
-    confirmModal("カードを削除", "「" + item.title + "」をこのtier表から削除します。", "削除", function(){
+    confirmModal("カードを削除", "「" + item.title + "」を削除します。", "削除", function(){
       deleteItem(item.id);
       toast("削除しました");
     });
@@ -1339,7 +1545,7 @@ function openRankEdit(tierId){
       '<button class="btn danger" id="rkDelete" type="button">このランクを削除</button>' +
       '<button class="btn primary" id="rkSave" type="button">保存</button>' +
     "</div>" +
-    '<div class="note">ランクを削除すると、中のカードは「未配置」に戻ります。</div>'
+    '<div class="note">削除するとカードは未配置に戻ります。</div>'
   );
   Array.prototype.forEach.call($("rkPalette").querySelectorAll("[data-color]"), function(el){
     el.addEventListener("click", function(){
@@ -1372,7 +1578,7 @@ function openRankEdit(tierId){
     save(); render(); openRankEdit(tierId);
   });
   $("rkDelete").addEventListener("click", function(){
-    confirmModal("ランクを削除", "「" + tier.label + "」を削除します。中身は未配置に戻ります。", "削除", function(){
+    confirmModal("ランクを削除", "「" + tier.label + "」を削除します。カードは未配置へ。", "削除", function(){
       b.pool = b.pool.concat(tier.itemIds);
       b.tiers.splice(idx, 1);
       reapplyTheme(b);
@@ -1414,15 +1620,15 @@ $("localAddBtn").addEventListener("click", function(){
   openSheet(
     "<h3>ローカルから追加</h3>" +
     '<label class="fl">タイトル</label><input type="text" id="laTitle" placeholder="作品名">' +
-    '<label class="fl">アーティスト（楽曲の場合・任意）</label><input type="text" id="laArtist" placeholder="アーティスト名">' +
+    '<label class="fl">アーティスト／作者（任意）</label><input type="text" id="laArtist" placeholder="アーティスト名・著者名">' +
     '<label class="fl">カテゴリ</label><select id="laCat">' +
       '<option value="manga">漫画</option><option value="anime">アニメ</option>' +
-      '<option value="movie">映画</option><option value="drama">ドラマ</option><option value="tv">番組</option><option value="music">楽曲</option><option value="other">その他</option>' +
+      '<option value="movie">映画</option><option value="drama">ドラマ</option><option value="tv">番組</option><option value="music">楽曲</option><option value="novel">小説</option><option value="other">その他</option>' +
     "</select>" +
-    '<label class="fl">画像ファイル（端末から）</label><input type="file" id="laFile" accept="image/*">' +
+    '<label class="fl">画像ファイル</label><input type="file" id="laFile" accept="image/*">' +
     '<img class="preview" id="laPreview" alt="">' +
     '<label class="fl">または画像URL</label><input type="url" id="laUrl" placeholder="https://…">' +
-    '<div class="note">画像なしでも追加できます（タイトルだけのカードになります）。</div>' +
+    '<div class="note">画像なしでも追加できます。</div>' +
     '<div class="btn-row"><button class="btn" id="laCancel" type="button">キャンセル</button>' +
     '<button class="btn primary" id="laOk" type="button">未配置に追加</button></div>'
   );
@@ -1450,7 +1656,7 @@ $("localAddBtn").addEventListener("click", function(){
     var b = board();
     var cat = $("laCat").value;
     function finish(img){
-      var item = {id:uid(), title:title, cat:cat, img:img, artist:(cat === "music" ? $("laArtist").value.trim() : ""), source:"ローカル", sourceId:null, year:null};
+      var item = {id:uid(), title:title, cat:cat, img:img, artist:(cat === "music" ? $("laArtist").value.trim() : ""), author:(cat === "novel" ? $("laArtist").value.trim() : ""), source:"ローカル", sourceId:null, year:null};
       b.items[item.id] = item;
       b.pool.push(item.id);
       save(); closeSheet(); render();
@@ -1531,9 +1737,25 @@ function wrapTextSpaced(ctx, text, maxWidth, maxLines, spacing){
   if(lines.length < maxLines && line) lines.push(line);
   return lines;
 }
-/* 作品名（候補A: ゴシック太字＋字間）: カード幅に収まるまで文字を縮小する */
-function fitWorkTitle(ctx, title, maxWidth, maxLines, baseSize, minSize){
+/* 作品名（候補A: ゴシック太字＋字間）。
+   mode="fit"（全て表示）: 収まるまで文字を縮小する。
+   mode="uniform"（大きさ統一）: baseSize固定で、収まらない分は「…」で省略する */
+function fitWorkTitle(ctx, title, maxWidth, maxLines, baseSize, minSize, mode){
   var size, spacing, lines;
+  if(mode === "uniform"){
+    size = baseSize;
+    spacing = size * 0.06;
+    ctx.font = "800 " + size + "px " + FONT_SANS;
+    lines = wrapTextSpaced(ctx, title, maxWidth, maxLines, spacing);
+    if(lines.length && lines.join("").length < title.length){
+      var last = lines[lines.length - 1];
+      while(last && measureSpaced(ctx, last + "…", spacing) > maxWidth){
+        last = last.slice(0, -1);
+      }
+      lines[lines.length - 1] = last + "…";
+    }
+    return {size:size, spacing:spacing, lines:lines};
+  }
   for(size = baseSize; size >= minSize; size -= 0.5){
     spacing = size * 0.06;
     ctx.font = "800 " + size + "px " + FONT_SANS;
@@ -1571,6 +1793,10 @@ function pngTitleScale(){
   if(!isFinite(v) || v <= 0) v = 0.7;
   return Math.max(0.5, Math.min(1.3, v));
 }
+/* PNG作品名の表示モード（未設定時は全て表示＝従来通り） */
+function pngTitleMode(){
+  return (state.settings && state.settings.pngTitleMode === "uniform") ? "uniform" : "fit";
+}
 /* PNGに表タイトルを描くか（未設定時は表示＝従来通り） */
 function pngShowBoardTitle(){
   return !(state.settings && state.settings.pngShowBoardTitle === false);
@@ -1583,18 +1809,29 @@ function pngShowTileTitle(){
   }
   return !!(state.settings && state.settings.showTitle);
 }
+/* PNGのタイル比率（幅基準で高さが変わる）。未設定・不正値は正方形＝従来通り */
+var PNG_TILE_RATIOS = [
+  {id:"1:1",  label:"1:1",  w:1,  h:1},
+  {id:"2:3",  label:"2:3",  w:2,  h:3},
+  {id:"3:4",  label:"3:4",        w:3,  h:4},
+  {id:"16:9", label:"16:9", w:16, h:9}
+];
+function pngTileRatio(){
+  var id = state.settings && state.settings.pngTileRatio;
+  for(var i=0;i<PNG_TILE_RATIOS.length;i++) if(PNG_TILE_RATIOS[i].id === id) return PNG_TILE_RATIOS[i];
+  return PNG_TILE_RATIOS[0];
+}
+/* トリミング位置: "center"=中央基準 / "top"=上端基準（縦に余る画像で効く） */
+function pngCropPos(){
+  return (state.settings && state.settings.pngCropPos === "top") ? "top" : "center";
+}
 function exportPNG(){
   var b = board();
   toast("PNGを作成中…");
   /* cardInset: ラベル右〜1枚目と、満杯時の右端カード〜行の右端に同じ余白を確保する */
-  var cols = 8, card = 132, gap = 6, labelW = 118, pad = 18, titleH = 74;
+  var cols = 8, cardW = 132, gap = 6, labelW = 118, pad = 18, titleH = 74;
   var cardInset = 14, rowPadY = 10;
-  var width = pad * 2 + labelW + cardInset + cols * card + (cols - 1) * gap + cardInset;
-  var rowHeights = b.tiers.map(function(t){
-    var rows = Math.max(1, Math.ceil(t.itemIds.length / cols));
-    return rows * card + (rows - 1) * gap + rowPadY * 2;
-  });
-  var rowsHeight = rowHeights.reduce(function(a, x){ return a + x + 10; }, 0);
+  var width = pad * 2 + labelW + cardInset + cols * cardW + (cols - 1) * gap + cardInset;
   var jobs = [];
   b.tiers.forEach(function(t){
     t.itemIds.forEach(function(id){
@@ -1625,6 +1862,15 @@ function exportPNG(){
     if(converted){ save(); render(); }
     /* 作品名の大きさを変えたら、読み込み済み画像のままプレビューを再生成する */
     function drawPNG(titleScale){
+    /* タイル比率から高さを決め、行の高さを再計算する（幅と右端余白は比率によらず一定） */
+    var ratio = pngTileRatio();
+    var cardH = Math.round(cardW * ratio.h / ratio.w);
+    var cropTop = pngCropPos() === "top";
+    var rowHeights = b.tiers.map(function(t){
+      var rows = Math.max(1, Math.ceil(t.itemIds.length / cols));
+      return rows * cardH + (rows - 1) * gap + rowPadY * 2;
+    });
+    var rowsHeight = rowHeights.reduce(function(a, x){ return a + x + 10; }, 0);
     /* 表タイトルを出さないときは、その分の高さも詰めて上余白だけ残す */
     var curTitleH = pngShowBoardTitle() ? titleH : pad;
     var height = curTitleH + rowsHeight + pad;
@@ -1669,34 +1915,37 @@ function exportPNG(){
       t.itemIds.forEach(function(id, i){
         var item = b.items[id];
         if(!item) return;
-        var cx = pad + labelW + cardInset + (i % cols) * (card + gap);
-        var cy = y + rowPadY + Math.floor(i / cols) * (card + gap);
+        var cx = pad + labelW + cardInset + (i % cols) * (cardW + gap);
+        var cy = y + rowPadY + Math.floor(i / cols) * (cardH + gap);
         ctx.save();
-        roundRect(ctx, cx, cy, card, card, 12); ctx.clip();
+        roundRect(ctx, cx, cy, cardW, cardH, 12); ctx.clip();
         var img = imgMap[id];
         if(img){
-          var s = Math.min(img.naturalWidth, img.naturalHeight);
-          var sx = (img.naturalWidth - s) / 2;
-          ctx.drawImage(img, sx, 0, s, s, cx, cy, card, card);
+          /* タイル比率に合わせて切り取る。横に余れば中央、縦に余れば中央／上端を選べる */
+          var iw = img.naturalWidth, ih = img.naturalHeight;
+          var target = cardW / cardH, sw, sh, sx, sy;
+          if(iw / ih > target){ sh = ih; sw = ih * target; sx = (iw - sw) / 2; sy = 0; }
+          else{ sw = iw; sh = iw / target; sx = 0; sy = cropTop ? 0 : (ih - sh) / 2; }
+          ctx.drawImage(img, sx, sy, sw, sh, cx, cy, cardW, cardH);
           if(pngShowTileTitle()){
             /* 作品名は候補A: ゴシック太字＋字間、白文字、下部グラデーションの上。
                画像なしのタイトルのみカードは下のelse側で常に文字を残す */
-            var fit = fitWorkTitle(ctx, item.title, card - 16, 2, 18 * titleScale, 9);
-            /* 楽曲は曲名の下にアーティストを小さめ・薄めで併記（大きさは作品名スライダー連動） */
-            var afit = showArtistFor(item)
-              ? fitWorkTitle(ctx, item.artist, card - 16, 1, Math.max(9, fit.size * 0.78), 7.5) : null;
+            var fit = fitWorkTitle(ctx, item.title, cardW - 16, 2, 18 * titleScale, 9, pngTitleMode());
+            /* 楽曲アーティスト／小説作者を小さめ・薄めで併記（大きさは作品名に連動） */
+            var afit = subNameFor(item)
+              ? fitWorkTitle(ctx, subNameFor(item), cardW - 16, 1, Math.max(9, fit.size * 0.78), 7.5) : null;
             var lineH = fit.size * 1.18;
             var artistH = afit ? afit.size * 1.35 : 0;
-            var gradH = Math.round(fit.size * (fit.lines.length > 1 ? 3.4 : 2.9) + artistH);
-            var grad = ctx.createLinearGradient(0, cy + card - gradH, 0, cy + card);
+            var gradH = Math.min(cardH, Math.round(fit.size * (fit.lines.length > 1 ? 3.4 : 2.9) + artistH));
+            var grad = ctx.createLinearGradient(0, cy + cardH - gradH, 0, cy + cardH);
             grad.addColorStop(0, "rgba(0,0,0,0)");
             grad.addColorStop(0.35, "rgba(0,0,0,.55)");
             grad.addColorStop(1, "rgba(0,0,0,.82)");
             ctx.fillStyle = grad;
-            ctx.fillRect(cx, cy + card - gradH, card, gradH);
-            var bottomBase = cy + card - Math.max(11, fit.size * 0.85);
+            ctx.fillRect(cx, cy + cardH - gradH, cardW, gradH);
+            var bottomBase = cy + cardH - Math.max(11, fit.size * 0.85);
             if(afit){
-              var aBase = cy + card - Math.max(9, afit.size * 0.8);
+              var aBase = cy + cardH - Math.max(9, afit.size * 0.8);
               ctx.fillStyle = "rgba(255,255,255,.82)";
               ctx.font = "600 " + afit.size + "px " + FONT_SANS;
               drawSpacedText(ctx, afit.lines[0] || "", cx + 8, aBase, afit.spacing, "left");
@@ -1711,25 +1960,27 @@ function exportPNG(){
           }
         }else{
           ctx.fillStyle = titleColor(item.title);
-          ctx.fillRect(cx, cy, card, card);
-          /* タイトルのみカードも候補A: ゴシック太字＋字間、白文字 */
-          var tfit = fitWorkTitle(ctx, item.title, card - 20, 4, 21 * titleScale, 10);
-          var tafit = showArtistFor(item)
-            ? fitWorkTitle(ctx, item.artist, card - 20, 2, Math.max(9.5, tfit.size * 0.72), 8) : null;
+          ctx.fillRect(cx, cy, cardW, cardH);
+          /* タイトルのみカードも候補A: ゴシック太字＋字間、白文字。
+             横長タイルでは行数を減らして高さに収める */
+          var wide = cardH < cardW;
+          var tfit = fitWorkTitle(ctx, item.title, cardW - 20, wide ? 2 : 4, 21 * titleScale, 10, pngTitleMode());
+          var tafit = subNameFor(item)
+            ? fitWorkTitle(ctx, subNameFor(item), cardW - 20, wide ? 1 : 2, Math.max(9.5, tfit.size * 0.72), 8) : null;
           var tSpan = (tfit.lines.length - 1) * tfit.size * 1.3;
           var taSpan = tafit ? tafit.size * 1.55 + (tafit.lines.length - 1) * tafit.size * 1.25 : 0;
-          var tFirst = cy + card / 2 - (tSpan + taSpan) / 2;
+          var tFirst = cy + cardH / 2 - (tSpan + taSpan) / 2;
           ctx.fillStyle = "#fff";
           ctx.font = "800 " + tfit.size + "px " + FONT_SANS;
           tfit.lines.forEach(function(line, li){
-            drawSpacedText(ctx, line, cx + card / 2,
+            drawSpacedText(ctx, line, cx + cardW / 2,
               tFirst + li * tfit.size * 1.3, tfit.spacing, "center");
           });
           if(tafit){
             ctx.fillStyle = "rgba(255,255,255,.82)";
             ctx.font = "600 " + tafit.size + "px " + FONT_SANS;
             tafit.lines.forEach(function(line, li){
-              drawSpacedText(ctx, line, cx + card / 2,
+              drawSpacedText(ctx, line, cx + cardW / 2,
                 tFirst + tSpan + tafit.size * 1.55 + li * tafit.size * 1.25, tafit.spacing, "center");
             });
           }
@@ -1746,12 +1997,24 @@ function exportPNG(){
     var dataUrl = drawPNG(titleScale);
     if(!dataUrl){ toast("画像の書き出しに失敗しました"); return; }
     var fname = "my-tier-" + b.name.replace(/[\\/:*?"<>|]/g, "_") + ".png";
-    /* アーティスト併記の切替は、表に楽曲カードがあるときだけ出す */
+    /* 併記の切替は、表に該当カードがあるときだけ出す */
     var hasMusic = b.tiers.some(function(t){
       return t.itemIds.some(function(id){
         return !!(b.items[id] && b.items[id].cat === "music");
       });
     });
+    var hasNovel = b.tiers.some(function(t){
+      return t.itemIds.some(function(id){
+        return !!(b.items[id] && b.items[id].cat === "novel");
+      });
+    });
+    function segChoiceHTML(id, options, current, extraClass){
+      return '<div class="seg' + (extraClass ? " " + extraClass : "") + '" id="' + id + '">' +
+        options.map(function(o){
+          return '<button type="button" data-val="' + esc(o.id) + '"' +
+            (o.id === current ? ' class="on"' : "") + ">" + esc(o.label) + "</button>";
+        }).join("") + "</div>";
+    }
     function segHTML(id, on, onLabel, offLabel){
       return '<div class="seg" id="' + id + '">' +
         '<button type="button" data-val="1"' + (on ? ' class="on"' : "") + ">" + onLabel + "</button>" +
@@ -1761,6 +2024,10 @@ function exportPNG(){
     openSheet(
       "<h3>PNG書き出し</h3>" +
       '<img class="png-img" id="pngPreview" src="' + dataUrl + '" alt="tier表の画像">' +
+      '<div class="png-opt"><label>タイルの比率</label>' +
+      segChoiceHTML("pngTileRatio", PNG_TILE_RATIOS, pngTileRatio().id, "ratio") + "</div>" +
+      '<div class="png-opt"><label>トリミング位置</label>' +
+      segChoiceHTML("pngCropPos", [{id:"center", label:"中央"}, {id:"top", label:"上"}], pngCropPos()) + "</div>" +
       '<div class="png-opt"><label>表タイトルを表示</label>' +
       segHTML("pngBoardTitle", pngShowBoardTitle(), "表示する", "表示しない") + "</div>" +
       '<div class="png-opt"><label>タイルに作品名を表示</label>' +
@@ -1768,14 +2035,20 @@ function exportPNG(){
       '<div class="png-size"><label for="pngTitleSize">作品名の大きさ' +
       '<output id="pngTitleSizeVal">' + Math.round(titleScale * 100) + "%</output></label>" +
       '<input type="range" id="pngTitleSize" min="50" max="130" step="5" aria-label="作品名の大きさ" value="' + Math.round(titleScale * 100) + '"></div>' +
+      '<div class="png-opt"><label>作品名の表示</label>' +
+      segChoiceHTML("pngTitleMode", [{id:"fit", label:"全て表示"}, {id:"uniform", label:"大きさ統一"}], pngTitleMode()) + "</div>" +
       (hasMusic
         ? '<div class="png-artist"><label>楽曲のアーティスト併記</label>' +
           segHTML("pngArtist", state.settings.showArtist !== false, "併記する", "併記しない") + "</div>"
         : "") +
+      (hasNovel
+        ? '<div class="png-artist"><label>小説の作者併記</label>' +
+          segHTML("pngAuthor", state.settings.showAuthor !== false, "併記する", "併記しない") + "</div>"
+        : "") +
       '<div class="btn-row"><a class="dl-link" id="pngDownload" href="' + dataUrl + '" download="' + esc(fname) + '">ダウンロード</a>' +
       '<button class="btn" id="pngClose" type="button">閉じる</button></div>' +
-      '<div class="note">スマホでは画像を長押しして保存もできます。未配置のカードは含まれません。' +
-      (failedCount ? "<br>※画像を取得できなかったカードが" + failedCount + "件あり、タイトルのみの表示になっています。" : "") +
+      '<div class="note">長押しでも保存可。未配置は含まれません。' +
+      (failedCount ? "<br>※画像なし表示が" + failedCount + "件あります。" : "") +
       "</div>"
     );
     var sizeInput = $("pngTitleSize");
@@ -1799,9 +2072,26 @@ function exportPNG(){
         });
       });
     }
+    function bindPngChoice(id, apply){
+      var box = $(id);
+      if(!box) return;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-val]"), function(el){
+        el.addEventListener("click", function(){
+          apply(el.getAttribute("data-val"));
+          save();
+          Array.prototype.forEach.call(box.children, function(x){ x.classList.remove("on"); });
+          el.classList.add("on");
+          refreshPNG();
+        });
+      });
+    }
+    bindPngChoice("pngTileRatio", function(v){ state.settings.pngTileRatio = v; });
+    bindPngChoice("pngCropPos", function(v){ state.settings.pngCropPos = v; });
     bindPngSeg("pngBoardTitle", function(on){ state.settings.pngShowBoardTitle = on; });
     bindPngSeg("pngTileTitle", function(on){ state.settings.pngShowTileTitle = on; });
     bindPngSeg("pngArtist", function(on){ state.settings.showArtist = on; render(); });
+    bindPngSeg("pngAuthor", function(on){ state.settings.showAuthor = on; render(); });
+    bindPngChoice("pngTitleMode", function(v){ state.settings.pngTitleMode = v; });
     sizeInput.addEventListener("input", function(){
       $("pngTitleSizeVal").textContent = sizeInput.value + "%";
       refreshPNG();
@@ -1837,7 +2127,7 @@ function importBackup(file){
       if(!data.boards || !data.boards.length) throw new Error("bad");
       confirmModal("バックアップを読み込む", "現在のデータを上書きします。よろしいですか？", "読み込む", function(){
         state = data;
-        if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, tmdbKey:"", pngTitleScale:0.7, pngShowBoardTitle:true, pngShowTileTitle:true};
+        if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, showAuthor:true, tmdbKey:"", pngTitleScale:0.7, pngTitleMode:"fit", pngShowBoardTitle:true, pngShowTileTitle:true, pngTileRatio:"1:1", pngCropPos:"center"};
         state.boards.forEach(function(x){ if(!("theme" in x)) x.theme = null; });
         selectedId = null;
         save(); render(); migrateRemoteImages();
@@ -1857,7 +2147,7 @@ function openMenu(){
     '<button class="menu-item" id="mRename" type="button">tier表の名前を変更 <small>' + esc(b.name) + "</small></button>" +
     '<button class="menu-item" id="mDup" type="button">このtier表を複製</button>' +
     '<button class="menu-item" id="mDelete" type="button">このtier表を削除</button>' +
-    '<label class="fl">ランクの色セット（今のランク数 ' + b.tiers.length + ' に合わせて配色）</label><div id="mThemes">' +
+    '<label class="fl">ランクの色セット</label><div id="mThemes">' +
       THEMES.map(function(th){
         var cols = themeColors(th, b.tiers.length);
         return '<button type="button" class="theme-item' + (b.theme === th.id ? " on" : "") + '" data-theme="' + th.id + '">' +
@@ -1880,14 +2170,18 @@ function openMenu(){
       '<button type="button" data-artist="1"' + (state.settings.showArtist !== false ? ' class="on"' : "") + ">併記する</button>" +
       '<button type="button" data-artist="0"' + (state.settings.showArtist === false ? ' class="on"' : "") + ">併記しない</button>" +
     "</div>" +
-    '<label class="fl">TMDB APIキー（任意・映画/ドラマ/番組検索を強化）</label>' +
-    '<input type="text" id="mTmdb" value="' + esc(state.settings.tmdbKey || "") + '" placeholder="未設定でもBangumiで検索できます（設定時は日本版ポスター優先）" autocomplete="off">' +
+    '<label class="fl">小説の作者併記</label><div class="seg" id="mAuthor">' +
+      '<button type="button" data-author="1"' + (state.settings.showAuthor !== false ? ' class="on"' : "") + ">併記する</button>" +
+      '<button type="button" data-author="0"' + (state.settings.showAuthor === false ? ' class="on"' : "") + ">併記しない</button>" +
+    "</div>" +
+    '<label class="fl">TMDB APIキー（任意）</label>' +
+    '<input type="text" id="mTmdb" value="' + esc(state.settings.tmdbKey || "") + '" placeholder="未設定でも検索できます" autocomplete="off">' +
     '<label class="fl">データ</label>' +
     '<button class="menu-item" id="mBackup" type="button">バックアップJSONを書き出す</button>' +
     '<button class="menu-item" id="mRestore" type="button">バックアップJSONを読み込む</button>' +
     '<input type="file" id="mRestoreFile" accept="application/json,.json" hidden>' +
     '<div class="btn-row"><button class="btn primary" id="mClose" type="button">閉じる</button></div>' +
-    '<div class="note">MY TIER v0.5.1 ／ データはこの端末のブラウザ内に保存されます。' +
+    '<div class="note">MY TIER v0.7.2 ／ データはこの端末内に保存されます。' +
     ((state.settings.tmdbKey || "").trim() ? "<br>This product uses the TMDB API but is not endorsed or certified by TMDB." : "") +
     '</div>'
   );
@@ -1943,6 +2237,12 @@ function openMenu(){
       save(); render(); openMenu();
     });
   });
+  Array.prototype.forEach.call($("mAuthor").querySelectorAll("[data-author]"), function(el){
+    el.addEventListener("click", function(){
+      state.settings.showAuthor = el.getAttribute("data-author") === "1";
+      save(); render(); openMenu();
+    });
+  });
   $("mTmdb").addEventListener("change", function(){
     state.settings.tmdbKey = $("mTmdb").value.trim();
     save(); updateTmdbBanner();
@@ -1974,7 +2274,7 @@ function saveTmdbKeyFromBanner(){
   save();
   $("tmdbKeyInput").value = "";
   updateTmdbBanner();
-  toast("TMDBキーを保存しました。海外作品も検索できます");
+  toast("TMDBキーを保存しました");
   if($("searchInput").value.trim()) runSearch();
 }
 $("tmdbKeySave").addEventListener("click", saveTmdbKeyFromBanner);
