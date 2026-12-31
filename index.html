@@ -1,0 +1,2029 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#161616">
+<meta name="description" content="漫画・アニメ・映画・ドラマ・番組・楽曲のtier表を作るアプリ">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="MY TIER">
+<title>MY TIER</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:#161616;color:#f2f2f2;
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
+    -webkit-user-select:none;user-select:none;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 24px);
+  }
+  body.has-actionbar{padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 150px)}
+  input,textarea,select{-webkit-user-select:text;user-select:text}
+  button{font-family:inherit;cursor:pointer;min-height:40px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 10px}
+
+  header{position:sticky;top:0;z-index:40;background:rgba(22,22,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid #2c2c2c}
+  .head-in{max-width:1080px;margin:0 auto;padding:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .logo-wrap{display:flex;align-items:baseline;gap:7px;flex:0 0 auto}
+  /* ロゴ候補2の直立版: MY=真鍮 / TIER=白、太字ゴシック・字間少し広め */
+  .logo{font-size:21px;font-weight:900;letter-spacing:.05em;line-height:1;white-space:nowrap;color:#f5f1e8}
+  .logo .my{color:#c9a86a}
+  .icon-search{width:18px;height:18px;flex:0 0 auto;display:block}
+  .ver{font-size:10.5px;color:#8a8578;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+  .head-in select{
+    flex:1;min-width:110px;max-width:260px;height:40px;border-radius:10px;border:1px solid #3a3a3a;
+    background:#242424;color:#f2f2f2;padding:0 10px;font-size:15px;font-weight:700;font-family:inherit;
+  }
+  .hbtn{background:#242424;color:#f2f2f2;border:1px solid #3a3a3a;border-radius:10px;padding:0 14px;font-size:14px;font-weight:700}
+  .hbtn:active{background:#333}
+
+  .toolbar{display:flex;gap:6px;flex-wrap:nowrap;margin:12px 0 10px}
+  .tbtn{flex:1 1 0;min-width:0;border:1px solid #3a3a3a;border-radius:12px;padding:0 8px;font-size:clamp(11px,3.3vw,14.5px);font-weight:700;letter-spacing:.02em;white-space:nowrap;background:#202020;color:#e8e8e8;display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px}
+  #toggleSearchBtn{flex-grow:1.12}
+  #localAddBtn{flex-grow:1.3}
+  #pngBtn{flex-grow:.92}
+  @media(max-width:480px){
+    .tbtn{letter-spacing:0;padding:0 5px;gap:5px}
+    .icon-search{width:16px;height:16px}
+  }
+  @media(max-width:350px){
+    .toolbar{gap:5px}
+    .tbtn{padding:0 3px;gap:4px}
+    .icon-search{width:14px;height:14px}
+  }
+  .tbtn.primary{background:linear-gradient(180deg,#262117,#1c1912);color:#ecd9a8;border:1px solid #c9a45c;box-shadow:inset 0 0 0 1px rgba(201,164,92,.18)}
+  .tbtn:active{filter:brightness(1.25)}
+
+  /* 検索画面（全画面） */
+  body.search-open{overflow:hidden}
+  .search-screen{position:fixed;inset:0;z-index:70;background:#161616;display:flex;flex-direction:column}
+  .search-screen[hidden]{display:none}
+  .search-head{
+    flex:0 0 auto;background:rgba(22,22,22,.97);border-bottom:1px solid #2c2c2c;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;
+  }
+  .search-head-in{max-width:1080px;margin:0 auto}
+  .search-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .search-top h2{font-size:17px;font-weight:900;margin:0}
+  .search-close{background:#2b2b2b;color:#f2f2f2;border:1px solid #3a3a3a;border-radius:10px;padding:0 16px;font-size:14px;font-weight:800}
+  .search-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 12px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .search-scroll-in{max-width:1080px;margin:0 auto}
+  .search-row{display:flex;gap:8px}
+  .search-row input{
+    flex:1;min-width:0;height:46px;border-radius:12px;border:1px solid #3d3d3d;background:#161616;
+    color:#f2f2f2;padding:0 14px;font-size:16px;font-family:inherit;
+  }
+  .search-row input:focus{outline:none;border-color:#c9a45c;box-shadow:0 0 0 1px rgba(201,164,92,.45)}
+  .search-row button{background:linear-gradient(180deg,#262117,#1c1912);color:#ecd9a8;border:1px solid #c9a45c;border-radius:12px;padding:0 20px;font-size:14.5px;font-weight:700;letter-spacing:.14em;display:flex;align-items:center;gap:8px}
+  .search-row button:active{filter:brightness(1.3)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip{background:#2b2b2b;color:#ccc;border:1px solid #3a3a3a;border-radius:999px;padding:0 16px;font-size:14px;font-weight:700;min-height:38px}
+  .chip.on{background:#262117;color:#ecd9a8;border-color:#c9a45c}
+  .src-note{font-size:11px;color:#888;margin-top:9px;line-height:1.5}
+  .tmdb-banner{margin-top:10px;background:#2b2a1e;border:1px solid #6b6234;border-radius:12px;padding:12px}
+  .tmdb-banner[hidden]{display:none}
+  .tmdb-banner p{margin:0 0 10px;font-size:13px;line-height:1.6;color:#f0e6c8}
+  .tmdb-row{display:flex;gap:8px}
+  .tmdb-row input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid #555;background:#161616;color:#f2f2f2;padding:0 12px;font-size:15px;font-family:inherit}
+  .tmdb-row button{background:#262117;color:#ecd9a8;border:1px solid #c9a45c;border-radius:10px;padding:0 18px;font-size:14px;font-weight:900}
+  .tmdb-banner a{display:inline-block;margin-top:10px;color:#c9a45c;font-size:13px;font-weight:700}
+  .tmdb-credit{font-size:10px;color:#777;margin-top:8px;line-height:1.5}
+  .tmdb-credit[hidden]{display:none}
+  .search-msg{font-size:14px;color:#bbb;padding:16px 4px 4px;text-align:center;line-height:1.6}
+  .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:12px}
+  .result{background:#2a2a2a;border-radius:12px;overflow:hidden;border:2px solid transparent;text-align:left;padding:0;color:#f2f2f2;min-height:0}
+  .result:active{border-color:#c9a45c}
+  .result img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;display:block;background:#333}
+  .result .noimg{width:100%;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;background:#3a3a3a;color:#aaa;font-size:12px;padding:8px;text-align:center}
+  .result .rt{font-size:12.5px;font-weight:700;line-height:1.35;padding:7px 8px 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .result .rm{font-size:10.5px;color:#999;padding:0 8px 8px;line-height:1.4}
+  .result.added{opacity:.55}
+  .result .added-tag{color:#57c84d;font-weight:800}
+
+  /* tier表 */
+  .board-title{font-size:19px;font-weight:900;margin:4px 2px 10px;word-break:break-all}
+  .tier-row{display:flex;background:#2e2e2e;border-radius:14px;margin-bottom:7px;overflow:hidden;min-height:calc(var(--card,76px) + 12px)}
+  .tier-row.drop-hint{outline:2px dashed #c9a45c;outline-offset:-2px}
+  .tier-label{
+    flex:0 0 62px;display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:19px;font-weight:900;color:#1a1a1a;border:none;padding:6px 2px;word-break:break-all;line-height:1.15;
+  }
+  .tier-cards{flex:1;display:flex;flex-wrap:wrap;gap:4px;padding:6px;align-content:flex-start;min-width:0}
+  .card{
+    position:relative;width:var(--card,76px);height:var(--card,76px);border-radius:9px;overflow:hidden;
+    background:#3a3a3a;flex:0 0 auto;cursor:pointer;border:3px solid transparent;padding:0;color:#fff;
+  }
+  .card img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;pointer-events:none}
+  .card.selected{border-color:#c9a45c;box-shadow:0 0 0 2px #161616,0 0 14px rgba(201,164,92,.55);z-index:2}
+  .card .ct{
+    position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);color:#fff;
+    font-size:10px;font-weight:700;line-height:1.25;padding:3px 4px;text-align:left;
+    display:block;overflow:hidden;pointer-events:none;
+  }
+  .card .ct-title{
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .card .ct-artist{
+    display:block;font-size:8.5px;font-weight:600;line-height:1.3;color:rgba(255,255,255,.78);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;
+  }
+  .card .title-only{
+    width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    padding:6px;font-size:12.5px;font-weight:800;line-height:1.35;word-break:break-all;pointer-events:none;
+  }
+  .card .to-artist{
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    font-size:9.5px;font-weight:600;line-height:1.3;color:rgba(255,255,255,.82);margin-top:3px;
+  }
+  .add-rank{width:100%;background:transparent;border:1.5px dashed #444;color:#999;border-radius:14px;font-size:14px;font-weight:700;margin:2px 0 14px}
+
+  .pool-head{display:flex;align-items:center;gap:8px;margin:16px 2px 8px}
+  .pool-head h2{font-size:16px;margin:0;font-weight:900}
+  .pool-head p{font-size:11.5px;color:#888;margin:0}
+  .pool{background:#202020;border:1px solid #2e2e2e;border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:4px;min-height:calc(var(--card,76px) + 16px)}
+  .pool.drop-hint{outline:2px dashed #c9a45c;outline-offset:-2px}
+  .pool-empty{color:#777;font-size:13px;padding:14px 6px;line-height:1.6}
+
+  /* 下部アクションバー */
+  .actionbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(28,28,28,.97);
+    border-top:1px solid #3a3a3a;padding:10px 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateY(110%);transition:transform .18s ease;
+  }
+  .actionbar.show{transform:translateY(0)}
+  .ab-in{max-width:1080px;margin:0 auto}
+  .ab-title{font-size:13px;font-weight:800;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ab-title span{color:#999;font-weight:600}
+  .ab-row{display:flex;gap:6px;flex-wrap:wrap}
+  .ab-rank{border:none;border-radius:9px;min-width:46px;padding:0 10px;font-size:15px;font-weight:900;color:#1a1a1a}
+  .ab-btn{background:#333;color:#f2f2f2;border:1px solid #484848;border-radius:9px;padding:0 13px;font-size:14px;font-weight:700}
+  .ab-btn.danger{color:#ff8a7a}
+
+  /* モーダル */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.66);z-index:80;display:flex;align-items:flex-end;justify-content:center}
+  .overlay[hidden]{display:none}
+  .sheet{
+    background:#242424;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;
+    border-radius:20px 20px 0 0;padding:18px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  @media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:20px}}
+  .sheet h3{margin:0 0 14px;font-size:17px;font-weight:900}
+  .sheet label.fl{display:block;font-size:12.5px;color:#aaa;font-weight:700;margin:14px 0 6px}
+  .sheet input[type=text],.sheet input[type=url],.sheet select{
+    width:100%;height:46px;border-radius:11px;border:1px solid #444;background:#1a1a1a;color:#f2f2f2;
+    padding:0 13px;font-size:16px;font-family:inherit;
+  }
+  .sheet input[type=file]{width:100%;color:#ccc;font-size:14px;padding:10px 0}
+  .sheet .preview{width:96px;height:128px;object-fit:cover;object-position:top;border-radius:10px;background:#333;display:none;margin-top:6px}
+  .btn-row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .btn{flex:1;border:none;border-radius:12px;padding:0 14px;font-size:15px;font-weight:800;background:#383838;color:#f2f2f2;min-height:48px}
+  .btn.primary{background:linear-gradient(180deg,#262117,#1c1912);color:#ecd9a8;border:1px solid #c9a45c;letter-spacing:.08em}
+  .btn.danger{background:#4a2320;color:#ff9a8a}
+  .menu-item{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+    background:#2d2d2d;border:1px solid #3a3a3a;color:#f2f2f2;border-radius:12px;padding:0 14px;
+    font-size:15px;font-weight:700;margin-bottom:8px;min-height:50px;
+  }
+  .menu-item small{color:#999;font-weight:600}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;background:#2d2d2d;border:1px solid #3a3a3a;color:#ccc;border-radius:10px;font-size:14px;font-weight:800;min-height:44px}
+  .seg button.on{background:#f2f2f2;color:#161616}
+  .palette{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .swatch{width:42px;height:42px;border-radius:11px;border:3px solid transparent;padding:0;min-height:42px}
+  .swatch.on{border-color:#fff;box-shadow:0 0 0 2px #161616}
+  .season-list{display:flex;flex-direction:column;gap:8px}
+  .season-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#2d2d2d;border:1px solid #3a3a3a;color:#f2f2f2;border-radius:12px;padding:8px 12px 8px 8px;min-height:64px}
+  .season-item:active{border-color:#c9a45c}
+  .season-item img{width:36px;height:48px;object-fit:cover;object-position:top;border-radius:7px;background:#3a3a3a;flex:0 0 auto;display:block}
+  .season-item .s-noimg{width:36px;height:48px;border-radius:7px;background:#3a3a3a;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:10px;color:#aaa;text-align:center}
+  .season-item .s-main{flex:1;min-width:0}
+  .season-item .s-title{font-size:15px;font-weight:800;line-height:1.35;word-break:break-all}
+  .season-item .s-meta{font-size:11.5px;color:#999;margin-top:2px;line-height:1.4}
+  .season-item.added{opacity:.55}
+  .season-item .added-tag{color:#57c84d;font-weight:800;font-size:12px;flex:0 0 auto}
+  .png-img{width:100%;border-radius:12px;display:block;background:#161616}
+  .png-artist,.png-opt{margin-top:14px}
+  .png-artist label,.png-opt label{display:block;font-size:13px;color:#aaa;font-weight:700;margin-bottom:6px}
+  .png-size{margin-top:14px}
+  .png-size label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:#aaa;font-weight:700;margin-bottom:6px}
+  .png-size label output{color:#f2f2f2;font-size:14px;font-weight:800}
+  .png-size input[type=range]{width:100%;height:36px;accent-color:#c9a45c;margin:0}
+  .dl-link{
+    flex:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#262117,#1c1912);color:#ecd9a8;border:1px solid #c9a45c;
+    border-radius:12px;font-size:15px;font-weight:800;letter-spacing:.08em;text-decoration:none;min-height:48px;padding:0 14px;
+  }
+  .note{font-size:12px;color:#999;line-height:1.6;margin-top:10px}
+  .theme-item{
+    width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:#2d2d2d;
+    border:1px solid #3a3a3a;color:#f2f2f2;border-radius:12px;padding:10px 14px;
+    font-size:15px;font-weight:700;margin-bottom:8px;min-height:52px;
+  }
+  .theme-item.on{border-color:#c9a45c}
+  .theme-item .tname{flex:0 0 92px}
+  .theme-item .tstrip{flex:1;display:flex;height:24px;border-radius:7px;overflow:hidden;min-width:0;border:1px solid rgba(255,255,255,.28)}
+  .theme-item .tstrip i{flex:1;display:block}
+  .theme-item .tmark{flex:0 0 auto;color:#c9a45c;font-size:12px;font-weight:900}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:#f2f2f2;color:#161616;font-size:14px;font-weight:800;
+    padding:12px 18px;border-radius:999px;z-index:120;opacity:0;pointer-events:none;transition:.2s;
+    max-width:92vw;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  body.has-actionbar .toast{bottom:calc(170px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-in">
+    <div class="logo-wrap"><div class="logo" aria-label="MY TIER"><span class="my">MY</span> TIER</div><div class="ver">v0.5.1</div></div>
+    <select id="boardSelect" aria-label="tier表を選ぶ"></select>
+    <button class="hbtn" id="newBoardBtn" type="button">＋新規</button>
+    <button class="hbtn" id="menuBtn" type="button" aria-label="メニュー">☰</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <button class="tbtn primary" id="toggleSearchBtn" type="button"><svg class="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 L20.6 20.6" stroke="#c9a45c" stroke-width="2"/></svg><span>検索して追加</span></button>
+    <button class="tbtn" id="localAddBtn" type="button">＋ ローカルから追加</button>
+    <button class="tbtn" id="pngBtn" type="button">PNG書き出し</button>
+  </div>
+
+</main>
+
+<div class="search-screen" id="searchPanel" hidden role="dialog" aria-label="作品を検索して追加">
+  <div class="search-head"><div class="search-head-in">
+    <div class="search-top">
+      <h2>検索して追加</h2>
+      <button class="search-close" id="searchCloseBtn" type="button">✕ 閉じる</button>
+    </div>
+    <div class="search-row">
+      <input id="searchInput" type="text" placeholder="作品名・番組名・曲名で検索" enterkeyhint="search" autocomplete="off">
+      <button id="searchBtn" type="button"><svg class="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 L20.6 20.6" stroke="#c9a45c" stroke-width="2"/></svg><span>検索</span></button>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div class="src-note">日本の表紙・ポスター優先（漫画・アニメはAniList＋Bangumi、映画はアニメ映画ポスター＋Bangumi、ドラマ・番組はBangumi＋TMDB（キー設定時は日本版ポスター最優先で、シーズンごとに選んで追加できます）、楽曲はiTunes）。ワンピース／onepieceのような表記ゆれ・別名でも検索できます。サブスク（Netflix・U-NEXT等）のサムネは直接取得できないため、日本版ポスターが出る検索先を使っています。候補をタップで「未配置」に追加、そのまま続けて追加できます。</div>
+    <div class="tmdb-credit" id="tmdbCredit" hidden>This product uses the TMDB API but is not endorsed or certified by TMDB.</div>
+    <div class="tmdb-banner" id="tmdbBanner" hidden>
+      <p>海外作品や番組（ラブ トランジット、バチェラー、RAPSTARなど）は今の検索先に載っていないことが多いです。TMDB（無料）のAPIキーを入れると日本版ポスターで検索でき、シーズンごとの追加もできます。</p>
+      <div class="tmdb-row">
+        <input id="tmdbKeyInput" type="text" placeholder="TMDB APIキーを貼り付け" autocomplete="off">
+        <button id="tmdbKeySave" type="button">保存</button>
+      </div>
+      <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDBのAPI設定ページを開く（無料登録）</a>
+    </div>
+  </div></div>
+  <div class="search-scroll" id="searchScroll"><div class="search-scroll-in">
+    <div id="searchBody"><div class="search-msg">作品名・番組名・曲名を入力して検索してください。</div></div>
+  </div></div>
+</div>
+
+<main class="wrap">
+
+  <div class="board-title" id="boardTitle"></div>
+  <div id="tiers"></div>
+  <button class="add-rank" id="addRankBtn" type="button">＋ ランクを追加</button>
+
+  <div class="pool-head">
+    <h2>未配置</h2>
+    <p>カードをタップして選択 → 下のボタンか、移動先の行をタップ</p>
+  </div>
+  <div class="pool" id="pool"></div>
+</main>
+
+<div class="actionbar" id="actionbar">
+  <div class="ab-in">
+    <div class="ab-title" id="abTitle"></div>
+    <div class="ab-row" id="abRow"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ 定数・状態 ============ */
+var LS_KEY = "tierLogV1";
+var DEFAULT_TIERS = [
+  {label:"S+", color:"#ff5b4d"},
+  {label:"S",  color:"#ffa51f"},
+  {label:"A+", color:"#ffe93c"},
+  {label:"A",  color:"#57c84d"},
+  {label:"B+", color:"#3fa9f5"},
+  {label:"B",  color:"#f56fd6"},
+  {label:"C",  color:"#f2f2f2"}
+];
+var THEMES = [
+  {id:"classic", label:"クラシック", stops:["#ff5b4d","#ffa51f","#ffe93c","#57c84d","#3fa9f5","#f56fd6","#f2f2f2"]},
+  {id:"pastel",  label:"パステル",   stops:["#ffb3ab","#ffd6a5","#fdffb6","#caffbf","#9bf6ff","#ffc6ff","#f4f4f4"]},
+  {id:"vivid",   label:"ビビッド",   stops:["#ff1744","#ff9100","#ffea00","#00e676","#2979ff","#d500f9","#651fff"]},
+  {id:"chic",    label:"シック",     stops:["#f0d48a","#d4af37","#b08d57","#8a6d4b","#6b5138","#4a3a2c","#2b2119"]},
+  {id:"mono",    label:"モノクロ",   stops:["#111111","#2e2e2e","#4d4d4d","#737373","#a3a3a3","#d4d4d4","#fafafa"]},
+  {id:"ocean",   label:"オーシャン", stops:["#0b3d91","#0077b6","#00b4d8","#48cae4","#90e0ef","#caf0f8","#eafcff"]},
+  {id:"sunset",  label:"サンセット", stops:["#d90429","#ff5b4d","#ff8500","#ffb703","#ff8fab","#c77dff","#5a189a"]}
+];
+function hexToRgb(hex){
+  var h = String(hex || "").replace("#", "");
+  if(h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var n = parseInt(h, 16);
+  if(isNaN(n)) return [128,128,128];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function rgbToHex(r, g, b){
+  function p(x){ x = Math.max(0, Math.min(255, Math.round(x))); return ("0" + x.toString(16)).slice(-2); }
+  return "#" + p(r) + p(g) + p(b);
+}
+/* セットの要所色から、ランク数nに合わせて均等サンプリング＋補間してn色を作る */
+function themeColors(theme, n){
+  var stops = theme.stops;
+  if(n <= 1) return [stops[0]];
+  if(n === stops.length) return stops.slice();
+  var out = [];
+  for(var i=0;i<n;i++){
+    var pos = (i / (n - 1)) * (stops.length - 1);
+    var lo = Math.floor(pos), hi = Math.min(stops.length - 1, lo + 1), f = pos - lo;
+    var a = hexToRgb(stops[lo]), b = hexToRgb(stops[hi]);
+    out.push(rgbToHex(a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, a[2]+(b[2]-a[2])*f));
+  }
+  return out;
+}
+function findTheme(id){
+  for(var i=0;i<THEMES.length;i++) if(THEMES[i].id === id) return THEMES[i];
+  return null;
+}
+function applyTheme(b, themeId){
+  var theme = findTheme(themeId);
+  if(!theme) return;
+  var colors = themeColors(theme, b.tiers.length);
+  b.tiers.forEach(function(t, i){ t.color = colors[i]; });
+  b.theme = themeId;
+}
+function reapplyTheme(b){
+  if(b && b.theme) applyTheme(b, b.theme);
+}
+/* 背景色に対して読みやすい文字色（黒/白）を自動で選ぶ */
+function textColorFor(hex){
+  var rgb = hexToRgb(hex);
+  function lin(c){ c = c / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  var L = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  var vsBlack = (L + 0.05) / 0.05, vsWhite = 1.05 / (L + 0.05);
+  return vsBlack >= vsWhite ? "#1a1a1a" : "#ffffff";
+}
+var PALETTE = ["#ff5b4d","#ffa51f","#ffe93c","#57c84d","#3fa9f5","#f56fd6","#f2f2f2","#9b7ff5","#4dd8c8","#ff8fb2","#b8b8b8","#8a6d4b"];
+var CATS = [
+  {id:"all",   label:"すべて"},
+  {id:"manga", label:"漫画"},
+  {id:"anime", label:"アニメ"},
+  {id:"movie", label:"映画"},
+  {id:"drama", label:"ドラマ"},
+  {id:"tv",    label:"番組"},
+  {id:"music", label:"楽曲"}
+];
+var CAT_LABEL = {manga:"漫画", anime:"アニメ", movie:"映画", drama:"ドラマ", tv:"番組", music:"楽曲", other:"その他"};
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function makeTiers(){
+  return DEFAULT_TIERS.map(function(t){ return {id:uid(), label:t.label, color:t.color, itemIds:[]}; });
+}
+function makeBoard(name){
+  return {id:uid(), name:name, tiers:makeTiers(), pool:[], items:{}, theme:"classic"};
+}
+function defaultState(){
+  var b = makeBoard("漫画");
+  return {boards:[b], activeBoardId:b.id, settings:{cardSize:76, showTitle:true, showArtist:true, tmdbKey:"", pngTitleScale:0.7, pngShowBoardTitle:true, pngShowTileTitle:true}};
+}
+var state;
+try{
+  var raw = localStorage.getItem(LS_KEY);
+  state = raw ? JSON.parse(raw) : defaultState();
+  if(!state.boards || !state.boards.length) state = defaultState();
+  if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, tmdbKey:"", pngTitleScale:0.7, pngShowBoardTitle:true, pngShowTileTitle:true};
+}catch(e){ state = defaultState(); }
+state.boards.forEach(function(b){
+  if(!("theme" in b)){
+    var classic = themeColors(THEMES[0], b.tiers.length);
+    var isClassic = b.tiers.every(function(t, i){ return t.color === classic[i]; });
+    b.theme = isClassic ? "classic" : null;
+  }
+});
+
+var selectedId = null;
+var searchCat = "manga";
+var searchResults = [];
+var toastTimer = null;
+
+function board(){
+  for(var i=0;i<state.boards.length;i++) if(state.boards[i].id === state.activeBoardId) return state.boards[i];
+  return state.boards[0];
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch(e){ toast("保存容量が不足しています。不要なカードを削除するか、バックアップ後に整理してください"); }
+}
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+function $(id){ return document.getElementById(id); }
+
+/* ============ モーダル ============ */
+function openSheet(html){
+  $("sheet").innerHTML = html;
+  $("overlay").hidden = false;
+}
+function closeSheet(){ $("overlay").hidden = true; $("sheet").innerHTML = ""; }
+$("overlay").addEventListener("click", function(e){ if(e.target === $("overlay")) closeSheet(); });
+
+function promptModal(title, initial, placeholder, onOk){
+  openSheet(
+    "<h3>" + esc(title) + "</h3>" +
+    '<input type="text" id="pmInput" value="' + esc(initial || "") + '" placeholder="' + esc(placeholder || "") + '">' +
+    '<div class="btn-row"><button class="btn" id="pmCancel" type="button">キャンセル</button>' +
+    '<button class="btn primary" id="pmOk" type="button">OK</button></div>'
+  );
+  var inp = $("pmInput");
+  setTimeout(function(){ inp.focus(); inp.select(); }, 60);
+  function done(){
+    var v = inp.value.trim();
+    closeSheet();
+    if(v) onOk(v);
+  }
+  $("pmOk").addEventListener("click", done);
+  $("pmCancel").addEventListener("click", closeSheet);
+  inp.addEventListener("keydown", function(e){ if(e.key === "Enter") done(); });
+}
+function confirmModal(title, body, okLabel, onOk){
+  openSheet(
+    "<h3>" + esc(title) + "</h3>" +
+    '<div class="note" style="font-size:14px;color:#ccc;margin-top:0">' + esc(body) + "</div>" +
+    '<div class="btn-row"><button class="btn" id="cmCancel" type="button">キャンセル</button>' +
+    '<button class="btn danger" id="cmOk" type="button">' + esc(okLabel || "削除") + "</button></div>"
+  );
+  $("cmCancel").addEventListener("click", closeSheet);
+  $("cmOk").addEventListener("click", function(){ closeSheet(); onOk(); });
+}
+
+/* ============ 画像の圧縮取り込み ============ */
+function blobToDataURL(blob){
+  return new Promise(function(resolve, reject){
+    function draw(img, w, h){
+      var scale = Math.min(1, 300 / w);
+      var cw = Math.max(1, Math.round(w * scale));
+      var ch = Math.max(1, Math.round(h * scale));
+      var c = document.createElement("canvas");
+      c.width = cw; c.height = ch;
+      c.getContext("2d").drawImage(img, 0, 0, cw, ch);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    }
+    if(window.createImageBitmap){
+      createImageBitmap(blob).then(function(bm){ draw(bm, bm.width, bm.height); }).catch(function(){ fallback(); });
+    }else fallback();
+    function fallback(){
+      var url = URL.createObjectURL(blob);
+      var img = new Image();
+      img.onload = function(){ draw(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("img load")); };
+      img.src = url;
+    }
+  });
+}
+function fetchAsDataURL(url){
+  var opts = {}, timer = null;
+  if(window.AbortController){
+    var ctrl = new AbortController();
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function(){ ctrl.abort(); }, 8000);
+  }
+  function clear(){ if(timer) clearTimeout(timer); }
+  return fetch(url, opts).then(function(r){
+    if(!r.ok) throw new Error("http " + r.status);
+    return r.blob();
+  }).then(function(blob){ clear(); return blobToDataURL(blob); })
+  .catch(function(e){ clear(); throw e; });
+}
+/* 直接fetch → 失敗したら weserv 経由 → それも失敗したら null（元URL保持） */
+function weservURL(url){
+  var bare = String(url).replace(/^https?:\/\//, "");
+  return "https://images.weserv.nl/?url=" + encodeURIComponent(bare) + "&w=360&output=jpg";
+}
+function importImage(url){
+  if(!url) return Promise.resolve(null);
+  if(url.indexOf("data:") === 0) return Promise.resolve(url);
+  var httpsUrl = String(url).replace(/^http:\/\//, "https://");
+  return fetchAsDataURL(httpsUrl).catch(function(){
+    return fetchAsDataURL(weservURL(httpsUrl));
+  }).catch(function(){ return null; });
+}
+function uniqUrls(list){
+  var seen = {}, out = [];
+  (list || []).forEach(function(u){
+    if(!u) return;
+    u = String(u).replace(/^http:\/\//, "https://");
+    if(seen[u]) return;
+    seen[u] = true; out.push(u);
+  });
+  return out;
+}
+/* 本画像＋代替画像（altImgUrls / altImgUrl）の候補一覧 */
+function imageCandidates(obj){
+  if(!obj) return [];
+  return uniqUrls([obj.img].concat(obj.altImgUrls || [], obj.altImgUrl ? [obj.altImgUrl] : []));
+}
+/* 表示用候補: 直接URLのあとにweserv経由も並べる */
+function displayCandidates(obj){
+  var base = imageCandidates(obj);
+  var out = base.slice();
+  base.forEach(function(u){
+    if(u.indexOf("data:") !== 0) out.push(weservURL(u));
+  });
+  return uniqUrls(out);
+}
+/* 候補を順に試す: 各候補で直接→weserv、それでもダメなら次の候補へ */
+function importImageCandidates(urls){
+  var list = uniqUrls(urls || []);
+  function attempt(i){
+    if(i >= list.length) return Promise.resolve(null);
+    return importImage(list[i]).then(function(dataUrl){
+      return dataUrl || attempt(i + 1);
+    });
+  }
+  return attempt(0);
+}
+/* 既存データのリモート画像URLをdataURLへ変換して保存し直す（起動時・読み込み時） */
+var migratingImages = false;
+function migrateRemoteImages(){
+  if(migratingImages) return;
+  var targets = [];
+  state.boards.forEach(function(b){
+    for(var id in b.items){
+      var it = b.items[id];
+      if(it.img && it.img.indexOf("data:") !== 0) targets.push({board:b, item:it});
+    }
+  });
+  if(!targets.length) return;
+  migratingImages = true;
+  var idx = 0, changed = false;
+  function worker(){
+    if(idx >= targets.length){
+      migratingImages = false;
+      if(changed){ save(); render(); }
+      return Promise.resolve();
+    }
+    var t = targets[idx++];
+    return importImageCandidates(imageCandidates(t.item)).then(function(dataUrl){
+      if(dataUrl && t.board.items[t.item.id] && t.item.img.indexOf("data:") !== 0){
+        t.item.img = dataUrl; changed = true;
+      }
+    }).then(worker);
+  }
+  /* 同時3件まで */
+  Promise.all([worker(), worker(), worker()]);
+}
+
+/* ============ 検索ソース ============ */
+function searchAniList(q, type, cat){
+  var query = "query ($search: String, $type: MediaType) { Page(perPage: 25) { media(search: $search, type: $type, sort: SEARCH_MATCH) { id format title { native romaji english } coverImage { large medium } startDate { year } } } }";
+  return fetch("https://graphql.anilist.co", {
+    method:"POST",
+    headers:{"Content-Type":"application/json", "Accept":"application/json"},
+    body:JSON.stringify({query:query, variables:{search:q, type:type}})
+  }).then(function(r){ if(!r.ok) throw new Error("anilist"); return r.json(); })
+  .then(function(json){
+    var media = (json.data && json.data.Page && json.data.Page.media) || [];
+    return media.map(function(m){
+      return {
+        title:(m.title && (m.title.native || m.title.romaji || m.title.english)) || "",
+        img:(m.coverImage && (m.coverImage.large || m.coverImage.medium)) || "",
+        altImgUrls:uniqUrls([(m.coverImage && m.coverImage.medium) || ""]).filter(function(u){
+          return u !== ((m.coverImage && m.coverImage.large) || "");
+        }),
+        year:(m.startDate && m.startDate.year) || null,
+        cat:cat, source:"AniList", format:m.format || "",
+        alt:[m.title && m.title.native, m.title && m.title.romaji, m.title && m.title.english].filter(Boolean),
+        sourceId:"anilist-" + cat + "-" + m.id
+      };
+    }).filter(function(x){ return x.title; });
+  });
+}
+function searchBangumi(q, type, cat){
+  var url = "https://api.bgm.tv/search/subject/" + encodeURIComponent(q) +
+            "?type=" + type + "&responseGroup=small&max_results=25";
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error("bangumi"); return r.json(); })
+  .then(function(json){
+    var list = json.list || [];
+    return list.map(function(s){
+      var img = (s.images && (s.images.large || s.images.common || s.images.medium)) || "";
+      img = img.replace(/^http:\/\//, "https://");
+      var year = null;
+      if(s.air_date){ var m = String(s.air_date).match(/(\d{4})/); if(m) year = m[1]; }
+      return {
+        title:s.name || "",
+        img:img,
+        altImgUrls:uniqUrls(s.images ? [s.images.common, s.images.medium] : []).filter(function(u){ return u !== img; }),
+        year:year, cat:cat, source:"Bangumi",
+        sourceId:"bangumi-" + type + "-" + s.id
+      };
+    }).filter(function(x){ return x.title; });
+  });
+}
+function searchTMDB(q, kind, cat){
+  var key = (state.settings.tmdbKey || "").trim();
+  if(!key) return Promise.resolve([]);
+  var url = "https://api.themoviedb.org/3/search/" + kind +
+            "?api_key=" + encodeURIComponent(key) + "&language=ja-JP&include_image_language=ja,null&query=" + encodeURIComponent(q);
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error("tmdb"); return r.json(); })
+  .then(function(json){
+    return ((json && json.results) || []).slice(0, 20).map(function(s){
+      var date = s.release_date || s.first_air_date || "";
+      var m = String(date).match(/(\d{4})/);
+      /* 「すべて」ではジャンルで振り分け: ドキュメンタリー/ニュース/リアリティ/トークは「番組」 */
+      var resultCat = cat;
+      if(cat === "tvauto"){
+        var genres = s.genre_ids || [];
+        var showGenres = [99, 10763, 10764, 10767];
+        resultCat = showGenres.some(function(g){ return genres.indexOf(g) >= 0; }) ? "tv" : "drama";
+      }
+      return {
+        title:s.title || s.name || "",
+        alt:[s.original_title || s.original_name || ""].filter(Boolean),
+        img:s.poster_path ? "https://image.tmdb.org/t/p/w342" + s.poster_path : "",
+        altImgUrls:s.poster_path ? ["https://image.tmdb.org/t/p/w500" + s.poster_path] : [],
+        year:m ? m[1] : null, cat:resultCat, source:"TMDB",
+        tmdbId:s.id, tmdbKind:kind,
+        sourceId:"tmdb-" + kind + "-" + s.id
+      };
+    }).filter(function(x){ return x.title; });
+  });
+}
+function searchITunes(q, entity){
+  var url = "https://itunes.apple.com/search?term=" + encodeURIComponent(q) +
+            "&media=music&entity=" + entity + "&country=JP&lang=ja_jp&limit=20";
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error("itunes"); return r.json(); })
+  .then(function(json){
+    return ((json && json.results) || []).map(function(s){
+      var isAlbum = entity === "album";
+      var art = s.artworkUrl100 || "";
+      var img = art.replace("100x100bb", "600x600bb");
+      var alt = art.replace("100x100bb", "300x300bb");
+      var m = String(s.releaseDate || "").match(/(\d{4})/);
+      return {
+        title:(isAlbum ? s.collectionName : s.trackName) || "",
+        artist:s.artistName || "",
+        subtype:isAlbum ? "album" : "song",
+        img:img,
+        altImgUrls:uniqUrls([alt, art]).filter(function(u){ return u !== img; }),
+        year:m ? m[1] : null, cat:"music", source:"iTunes",
+        sourceId:"itunes-" + entity + "-" + (isAlbum ? s.collectionId : s.trackId)
+      };
+    }).filter(function(x){ return x.title && x.sourceId.indexOf("undefined") < 0; });
+  });
+}
+function normalizeTitle(t){
+  var s = String(t == null ? "" : t);
+  if(s.normalize) s = s.normalize("NFKC");
+  return s.toLowerCase()
+    .replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); })
+    .replace(/[\s　・:：\-—~〜!！?？.。,、'’"“”()（）\[\]【】ー×☆★]/g, "");
+}
+/* よくある別名・略称 → 正式タイトル（表記ゆれ検索用） */
+var TITLE_ALIASES = [
+  [["ワンピース", "onepiece", "one piece"], "ONE PIECE"],
+  [["ナルト"], "NARUTO"],
+  [["ブリーチ"], "BLEACH"],
+  [["ハンターハンター", "ハンター×ハンター", "hunterhunter"], "HUNTER×HUNTER"],
+  [["ジョジョ"], "ジョジョの奇妙な冒険"],
+  [["ドラゴンボール"], "DRAGON BALL"],
+  [["スラムダンク"], "SLAM DUNK"],
+  [["エヴァ", "エヴァンゲリオン"], "新世紀エヴァンゲリオン"],
+  [["進撃"], "進撃の巨人"],
+  [["鬼滅"], "鬼滅の刃"],
+  [["呪術"], "呪術廻戦"],
+  [["ヒロアカ"], "僕のヒーローアカデミア"],
+  [["ハガレン"], "鋼の錬金術師"],
+  [["コナン"], "名探偵コナン"],
+  [["ルパン"], "ルパン三世"],
+  [["ガンダム"], "機動戦士ガンダム"],
+  [["ポケモン"], "ポケットモンスター"],
+  [["デスノート"], "DEATH NOTE"],
+  [["スパイファミリー"], "SPY×FAMILY"],
+  [["東リベ"], "東京リベンジャーズ"],
+  [["ワートリ"], "ワールドトリガー"],
+  [["黒バス"], "黒子のバスケ"],
+  [["フェアリーテイル"], "FAIRY TAIL"],
+  [["ドクターストーン"], "Dr.STONE"],
+  [["リゼロ"], "Re:ゼロから始める異世界生活"],
+  [["このすば"], "この素晴らしい世界に祝福を！"],
+  [["ソードアートオンライン", "sao"], "ソードアート・オンライン"],
+  [["まどマギ"], "魔法少女まどか☆マギカ"],
+  [["ごと嫁"], "五等分の花嫁"],
+  [["約ネバ"], "約束のネバーランド"],
+  [["ベイビードライバー"], "Baby Driver"],
+  [["ロボットドリームズ"], "Robot Dreams"],
+  [["ラブトランジット", "ラブトラ"], "ラブ トランジット"],
+  [["バチェラー"], "バチェラー・ジャパン"],
+  [["バチェロレッテ"], "バチェロレッテ・ジャパン"],
+  [["ラップスター"], "RAPSTAR"],
+  [["テラスハウス"], "TERRACE HOUSE"]
+];
+var TITLE_ALIAS_MAP = {};
+TITLE_ALIASES.forEach(function(pair){
+  pair[0].forEach(function(alias){ TITLE_ALIAS_MAP[normalizeTitle(alias)] = pair[1]; });
+});
+function toKatakana(s){
+  return String(s).replace(/[ぁ-ん]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) + 0x60); });
+}
+function toHiragana(s){
+  return String(s).replace(/[ァ-ヶ]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+}
+/* 検索クエリの表記ゆれバリエーション（別名・「・」/空白除去・かな種変換・長音除去） */
+function queryVariants(q){
+  var base = String(q == null ? "" : q).trim();
+  if(base.normalize) base = base.normalize("NFKC");
+  var out = [];
+  function push(v){
+    v = String(v || "").trim();
+    if(v && out.indexOf(v) < 0) out.push(v);
+  }
+  push(base);
+  var alias = TITLE_ALIAS_MAP[normalizeTitle(base)];
+  if(alias) push(alias);
+  push(base.replace(/[・\s　]+/g, ""));
+  if(/[ぁ-ん]/.test(base)) push(toKatakana(base));
+  if(/[ァ-ヶ]/.test(base)) push(toHiragana(base));
+  push(base.replace(/ー/g, ""));
+  push(base.replace(/[・\s　ー]+/g, ""));
+  return out.slice(0, 4);
+}
+function hasKana(t){ return /[ぁ-んァ-ヶー]/.test(String(t || "")); }
+/* 一致度 > 日本語タイトル > 画像あり > ソース優先度 の辞書式キーで並べ替える */
+function resultKey(item, queries, cat){
+  var nqs = (Array.isArray(queries) ? queries : [queries]).map(normalizeTitle).filter(Boolean);
+  var titles = [item.title].concat(item.alt || [], item.artist ? [item.artist, item.title + " " + item.artist] : []);
+  var match = 0;
+  titles.forEach(function(t){
+    var nt = normalizeTitle(t);
+    if(!nt) return;
+    nqs.forEach(function(nq){
+      var m = 0;
+      if(nt === nq) m = 4;
+      else if(nt.indexOf(nq) === 0) m = 3;
+      else if(nt.indexOf(nq) >= 0) m = 2;
+      else if(nq.indexOf(nt) >= 0) m = 1;
+      if(m > match) match = m;
+    });
+  });
+  var source = 0;
+  if(item.source === "TMDB") source = 40;
+  else if(item.source === "iTunes") source = 30;
+  else if(item.source === "AniList") source = (cat === "movie" && item.format !== "MOVIE") ? 0 : 30;
+  else if(item.source === "Bangumi") source = 10;
+  return [match, hasKana(item.title) ? 1 : 0, item.img ? 1 : 0, source];
+}
+function compareKeys(a, b){
+  for(var i=0;i<a.length;i++){
+    if(a[i] !== b[i]) return b[i] - a[i];
+  }
+  return 0;
+}
+function runSearch(){
+  var q = $("searchInput").value.trim();
+  if(!q){ toast("検索ワードを入力してください"); return; }
+  var variants = queryVariants(q);
+  var cat = searchCat;
+  /* 「すべて」では各検索先2バリエーションまで、単体カテゴリでは最大4つまで試す */
+  var lim = (cat === "all") ? 2 : 4;
+  var tmdbLim = (cat === "all") ? 2 : 3;
+  var jobs = [];
+  function eachVariant(limit, fn){
+    variants.slice(0, limit).forEach(function(v){ jobs.push(fn(v)); });
+  }
+  if(cat === "all" || cat === "manga"){
+    eachVariant(lim, function(v){ return searchAniList(v, "MANGA", "manga"); });
+    eachVariant(lim, function(v){ return searchBangumi(v, 1, "manga"); });
+  }
+  if(cat === "all" || cat === "anime"){
+    eachVariant(lim, function(v){ return searchAniList(v, "ANIME", "anime"); });
+    eachVariant(lim, function(v){ return searchBangumi(v, 2, "anime"); });
+  }
+  if(cat === "movie" || cat === "all"){
+    eachVariant(lim, function(v){ return searchAniList(v, "ANIME", "movie"); });
+    eachVariant(lim, function(v){ return searchBangumi(v, 6, "movie"); });
+    eachVariant(tmdbLim, function(v){ return searchTMDB(v, "movie", "movie"); });
+  }
+  if(cat === "drama"){
+    eachVariant(lim, function(v){ return searchBangumi(v, 6, "drama"); });
+    eachVariant(tmdbLim, function(v){ return searchTMDB(v, "tv", "drama"); });
+  }
+  if(cat === "tv"){
+    /* 番組はTMDBが本命（日本版ポスター＋シーズン別）、Bangumiで補完 */
+    eachVariant(lim, function(v){ return searchBangumi(v, 6, "tv"); });
+    eachVariant(tmdbLim, function(v){ return searchTMDB(v, "tv", "tv"); });
+  }
+  if(cat === "all"){
+    /* ドラマ/番組はTMDBのTV検索をジャンルで振り分けて両方含める */
+    eachVariant(tmdbLim, function(v){ return searchTMDB(v, "tv", "tvauto"); });
+  }
+  if(cat === "all" || cat === "music"){
+    /* iTunesはリクエスト数に配慮して2バリエーションまで（元表記＋別名） */
+    variants.slice(0, 2).forEach(function(v){
+      jobs.push(searchITunes(v, "album"));
+      jobs.push(searchITunes(v, "song"));
+    });
+  }
+
+  $("searchBody").innerHTML = '<div class="search-msg">検索中…</div>';
+  $("searchScroll").scrollTop = 0;
+  Promise.allSettled(jobs).then(function(settled){
+    var okCount = 0, merged = [], order = 0;
+    function titleKeys(item){
+      return [item.title].concat(item.alt || []).map(normalizeTitle).filter(Boolean);
+    }
+    settled.forEach(function(s){
+      if(s.status !== "fulfilled") return;
+      okCount++;
+      s.value.forEach(function(item){
+        item.altImgUrls = uniqUrls((item.altImgUrls || []).concat(item.altImgUrl ? [item.altImgUrl] : []))
+          .filter(function(u){ return u !== item.img; });
+        item.altImgUrl = item.altImgUrls[0] || "";
+        item._key = resultKey(item, variants, item.cat);
+        item._order = order++;
+        var keys = titleKeys(item);
+        var found = -1;
+        for(var i = 0; i < merged.length; i++){
+          var ex = merged[i];
+          if(ex.cat !== item.cat) continue;
+          if(ex.subtype && item.subtype && ex.subtype !== item.subtype) continue;
+          if(ex.artist && item.artist && normalizeTitle(ex.artist) !== normalizeTitle(item.artist)) continue;
+          if(ex.year && item.year && Math.abs(Number(ex.year) - Number(item.year)) > 1) continue;
+          var exKeys = titleKeys(ex);
+          var hit = keys.some(function(k){ return exKeys.indexOf(k) >= 0; });
+          if(hit){ found = i; break; }
+        }
+        if(found < 0){ merged.push(item); return; }
+        /* 重複は良い方を残し、捨てる側の画像を代替画像として引き継ぐ */
+        var existing = merged[found];
+        var winner = compareKeys(item._key, existing._key) < 0 ? item : existing;
+        var loser = winner === item ? existing : item;
+        if(!winner.img && loser.img) winner.img = loser.img;
+        winner.altImgUrls = uniqUrls(
+          imageCandidates(winner).slice(1).concat(imageCandidates(loser))
+        ).filter(function(u){ return u !== winner.img; });
+        winner.altImgUrl = winner.altImgUrls[0] || "";
+        winner.alt = uniqUrls((winner.alt || []).concat([loser.title], loser.alt || []))
+          .filter(function(t){ return t && t !== winner.title; });
+        if(!winner.year && loser.year) winner.year = loser.year;
+        if(!winner.artist && loser.artist) winner.artist = loser.artist;
+        if(!winner.subtype && loser.subtype) winner.subtype = loser.subtype;
+        winner._order = Math.min(winner._order, loser._order);
+        merged[found] = winner;
+      });
+    });
+    merged.sort(function(a, b){ return compareKeys(a._key, b._key) || (a._order - b._order); });
+    searchResults = merged;
+    if(okCount === 0){
+      $("searchBody").innerHTML = '<div class="search-msg">通信エラーで検索できませんでした。<br>接続を確認してもう一度お試しください。</div>';
+      return;
+    }
+    if(!merged.length){
+      $("searchBody").innerHTML = '<div class="search-msg">「' + esc(q) + '」は見つかりませんでした。<br>表記を変えるか、カテゴリを切り替えてみてください。</div>';
+      return;
+    }
+    renderResults();
+  });
+}
+function isAdded(sourceId){
+  var items = board().items;
+  for(var id in items) if(items[id].sourceId === sourceId) return true;
+  return false;
+}
+function renderResults(){
+  var html = '<div class="results">';
+  searchResults.forEach(function(r, i){
+    var added = isAdded(r.sourceId);
+    var variantAdded = isTmdbTv(r) && hasAddedVariant(r);
+    /* TMDBの番組/ドラマは本体を追加済みでも別シーズンを選べるので薄くしない */
+    html += '<button type="button" class="result' + (added && !isTmdbTv(r) ? " added" : "") + '" data-result="' + i + '">';
+    if(r.img) html += '<img src="' + esc(r.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-thumb="' + i + '"' +
+      (r.cat === "music" ? ' style="aspect-ratio:1/1"' : "") + ">";
+    else html += '<div class="noimg">画像なし</div>';
+    html += '<div class="rt">' + esc(r.title) + "</div>";
+    html += '<div class="rm">' + esc(CAT_LABEL[r.cat] || r.cat) +
+            (r.subtype ? "（" + (r.subtype === "album" ? "アルバム" : "曲") + "）" : "") +
+            (r.artist ? " · " + esc(r.artist) : "") +
+            (r.year ? " · " + esc(r.year) : "") + " · " + esc(r.source) +
+            (isTmdbTv(r) ? " · シーズン選択" : "") +
+            (variantAdded ? ' <span class="added-tag">追加済みあり</span>' :
+              (added ? ' <span class="added-tag">追加済み</span>' : "")) + "</div>";
+    html += "</button>";
+  });
+  html += "</div>";
+  $("searchBody").innerHTML = html;
+  Array.prototype.forEach.call($("searchBody").querySelectorAll("[data-thumb]"), function(img){
+    var r = searchResults[Number(img.getAttribute("data-thumb"))];
+    var candidates = displayCandidates(r);
+    var idx = 0;
+    img.addEventListener("error", function(){
+      idx++;
+      while(idx < candidates.length && candidates[idx] === img.src) idx++;
+      if(idx < candidates.length){ img.src = candidates[idx]; return; }
+      var noimg = document.createElement("div");
+      noimg.className = "noimg";
+      noimg.textContent = "画像なし";
+      if(img.parentNode) img.parentNode.replaceChild(noimg, img);
+    });
+  });
+  Array.prototype.forEach.call($("searchBody").querySelectorAll("[data-result]"), function(el){
+    el.addEventListener("click", function(){
+      addFromSearch(searchResults[Number(el.getAttribute("data-result"))]);
+    });
+  });
+}
+function isTmdbTv(r){
+  return !!(r && r.source === "TMDB" && r.tmdbKind === "tv" && r.tmdbId &&
+            (r.cat === "tv" || r.cat === "drama"));
+}
+/* 本体またはいずれかのシーズンが追加済みか */
+function hasAddedVariant(r){
+  if(!r || !r.sourceId) return false;
+  var items = board().items;
+  for(var id in items){
+    var sid = items[id].sourceId;
+    if(sid === r.sourceId || (sid && sid.indexOf(r.sourceId + "-s") === 0)) return true;
+  }
+  return false;
+}
+function addFromSearch(r){
+  if(!r) return;
+  /* 番組/ドラマのTMDB結果は、すぐ追加せずシーズン選択を開く */
+  if(isTmdbTv(r) && (state.settings.tmdbKey || "").trim()){
+    openSeasonSheet(r);
+    return;
+  }
+  addResultItem(r);
+}
+function buildSeasonOptions(r, detail){
+  var mainPoster = (detail && detail.poster_path)
+    ? "https://image.tmdb.org/t/p/w342" + detail.poster_path : "";
+  var wholeImg = mainPoster || r.img || "";
+  var options = [{
+    title:r.title, cat:r.cat, img:wholeImg,
+    altImgUrls:uniqUrls([r.img].concat(r.altImgUrls || [])).filter(function(u){ return u !== wholeImg; }),
+    artist:"", subtype:"", source:"TMDB", sourceId:r.sourceId,
+    year:r.year || null, tmdbId:r.tmdbId, tmdbKind:"tv", seasonNumber:null,
+    rowMeta:"番組全体（本体ポスター）" + (r.year ? " · " + r.year : "")
+  }];
+  var seasons = ((detail && detail.seasons) || [])
+    .filter(function(se){ return se && Number(se.season_number) > 0; })
+    .sort(function(a, b){ return Number(a.season_number) - Number(b.season_number); });
+  seasons.forEach(function(se){
+    var n = Number(se.season_number);
+    var poster = se.poster_path ? "https://image.tmdb.org/t/p/w342" + se.poster_path : "";
+    var img = poster || wholeImg;
+    var sname = String(se.name || "").trim();
+    var useName = sname && !/^(第?\s*\d+\s*シーズン|シーズン\s*\d+|season\s*\d+)$/i.test(sname);
+    var m = String(se.air_date || "").match(/(\d{4})/);
+    var meta = [];
+    if(m) meta.push(m[1]);
+    if(se.episode_count) meta.push(se.episode_count + "話");
+    if(!poster) meta.push("本体ポスター");
+    options.push({
+      title:r.title + " " + (useName ? sname : "シーズン" + n),
+      cat:r.cat, img:img,
+      altImgUrls:uniqUrls(
+        (se.poster_path ? ["https://image.tmdb.org/t/p/w500" + se.poster_path] : [])
+          .concat([wholeImg, r.img], r.altImgUrls || [])
+      ).filter(function(u){ return u !== img; }),
+      artist:"", subtype:"", source:"TMDB",
+      sourceId:r.sourceId + "-s" + n,
+      year:m ? m[1] : (r.year || null),
+      tmdbId:r.tmdbId, tmdbKind:"tv", seasonNumber:n,
+      rowMeta:meta.join(" · ")
+    });
+  });
+  return options;
+}
+function openSeasonSheet(r){
+  var key = (state.settings.tmdbKey || "").trim();
+  openSheet(
+    "<h3>" + esc(r.title) + "</h3>" +
+    '<div class="note" style="font-size:14px;color:#ccc;margin-top:0">シーズンを取得中…</div>'
+  );
+  var url = "https://api.themoviedb.org/3/tv/" + encodeURIComponent(r.tmdbId) +
+            "?api_key=" + encodeURIComponent(key) +
+            "&language=ja-JP&include_image_language=ja,null";
+  fetch(url).then(function(res){
+    if(!res.ok) throw new Error("tmdb detail");
+    return res.json();
+  }).then(function(detail){
+    if($("overlay").hidden) return; /* 取得中に閉じられたら何もしない */
+    var options = buildSeasonOptions(r, detail);
+    /* シーズンが1つだけなら選択不要。そのまま本体を追加 */
+    if(options.length <= 2){
+      closeSheet();
+      addResultItem(options[0]);
+      return;
+    }
+    var html = "<h3>" + esc(r.title) + "</h3>" +
+      '<div class="note" style="margin:0 0 12px">追加するシーズンを選んでください（番組全体でも追加できます）。</div>' +
+      '<div class="season-list">';
+    options.forEach(function(o, i){
+      var added = isAdded(o.sourceId);
+      html += '<button type="button" class="season-item' + (added ? " added" : "") + '" data-season="' + i + '">';
+      html += o.img
+        ? '<img src="' + esc(o.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+        : '<span class="s-noimg">画像なし</span>';
+      html += '<span class="s-main"><span class="s-title">' + esc(o.title) + "</span>" +
+              (o.rowMeta ? '<span class="s-meta" style="display:block">' + esc(o.rowMeta) + "</span>" : "") +
+              "</span>";
+      if(added) html += '<span class="added-tag">追加済み</span>';
+      html += "</button>";
+    });
+    html += "</div>" +
+      '<div class="btn-row"><button class="btn" id="seasonCancel" type="button">閉じる</button></div>';
+    openSheet(html);
+    Array.prototype.forEach.call($("sheet").querySelectorAll("[data-season]"), function(el){
+      el.addEventListener("click", function(){
+        var o = options[Number(el.getAttribute("data-season"))];
+        if(isAdded(o.sourceId)){ toast("すでに追加されています"); return; }
+        closeSheet();
+        addResultItem(o);
+      });
+    });
+    $("seasonCancel").addEventListener("click", closeSheet);
+  }).catch(function(){
+    if($("overlay").hidden) return;
+    /* 取得失敗時はそのまま本体を追加 */
+    closeSheet();
+    addResultItem(r);
+  });
+}
+function addResultItem(r){
+  if(!r) return;
+  if(isAdded(r.sourceId)){ toast("すでに追加されています"); return; }
+  var b = board();
+  toast("「" + r.title + "」を取り込み中…");
+  /* 本画像→代替画像の順に直接/weservを試し、成功したものをdataURLで保存する */
+  importImageCandidates(imageCandidates(r)).then(function(dataUrl){
+    if(isAdded(r.sourceId)) return;
+    var item = {
+      id:uid(), title:r.title, cat:r.cat,
+      img:dataUrl || r.img || "",
+      altImgUrls:(r.altImgUrls || []).slice(),
+      altImgUrl:r.altImgUrl || "",
+      artist:r.artist || "", subtype:r.subtype || "",
+      source:r.source, sourceId:r.sourceId, year:r.year || null,
+      tmdbId:r.tmdbId || null, tmdbKind:r.tmdbKind || "",
+      seasonNumber:(r.seasonNumber == null ? null : r.seasonNumber)
+    };
+    b.items[item.id] = item;
+    b.pool.push(item.id);
+    save(); render(); renderResults();
+    toast("「" + r.title + "」を未配置に追加しました" + (r.img && !dataUrl ? "（画像の取り込みに失敗したため、書き出し時に再試行します）" : ""));
+  });
+}
+
+/* ============ カード・tier表の描画 ============ */
+function titleColor(title){
+  var h = 0;
+  for(var i=0;i<title.length;i++) h = (h * 31 + title.charCodeAt(i)) % 360;
+  return "hsl(" + h + ",45%,38%)";
+}
+/* 楽曲のアーティスト併記（設定オン＋楽曲＋アーティスト名があるときだけ） */
+function showArtistFor(item){
+  return !!(item && item.cat === "music" && item.artist && state.settings.showArtist !== false);
+}
+function titleOnlyHTML(item){
+  return '<span class="title-only" style="background:' + titleColor(item.title) + '">' +
+    "<span>" + esc(item.title) + "</span>" +
+    (showArtistFor(item) ? '<span class="to-artist">' + esc(item.artist) + "</span>" : "") +
+    "</span>";
+}
+function cardHTML(item){
+  var sel = item.id === selectedId ? " selected" : "";
+  var inner;
+  if(item.img){
+    inner = '<img src="' + esc(item.img) + '" alt="" draggable="false" referrerpolicy="no-referrer" data-card-img="' + esc(item.id) + '">' +
+            (state.settings.showTitle
+              ? '<span class="ct"><span class="ct-title">' + esc(item.title) + "</span>" +
+                (showArtistFor(item) ? '<span class="ct-artist">' + esc(item.artist) + "</span>" : "") + "</span>"
+              : "");
+  }else{
+    inner = titleOnlyHTML(item);
+  }
+  return '<button type="button" class="card' + sel + '" draggable="true" data-card="' + esc(item.id) +
+         '" aria-label="' + esc(item.title) + '">' + inner + "</button>";
+}
+function render(){
+  var b = board();
+  document.documentElement.style.setProperty("--card", state.settings.cardSize + "px");
+  /* ボード選択 */
+  var sel = $("boardSelect");
+  sel.innerHTML = state.boards.map(function(x){
+    return '<option value="' + esc(x.id) + '"' + (x.id === b.id ? " selected" : "") + ">" + esc(x.name) + "</option>";
+  }).join("");
+  $("boardTitle").textContent = b.name;
+  /* tier行 */
+  $("tiers").innerHTML = b.tiers.map(function(t){
+    var cards = t.itemIds.map(function(id){ return b.items[id] ? cardHTML(b.items[id]) : ""; }).join("");
+    return '<div class="tier-row" data-row="' + esc(t.id) + '">' +
+      '<button type="button" class="tier-label" data-rank="' + esc(t.id) + '" style="background:' + esc(t.color) + ';color:' + textColorFor(t.color) + '" aria-label="ランク ' + esc(t.label) + ' を編集">' + esc(t.label) + "</button>" +
+      '<div class="tier-cards">' + cards + "</div></div>";
+  }).join("");
+  /* 未配置 */
+  if(b.pool.length){
+    $("pool").innerHTML = b.pool.map(function(id){ return b.items[id] ? cardHTML(b.items[id]) : ""; }).join("");
+  }else{
+    $("pool").innerHTML = '<div class="pool-empty">まだ何もありません。上の「検索して追加」から作品を探すか、「ローカルから追加」で画像を入れてください。</div>';
+  }
+  bindCards();
+  renderActionBar();
+}
+function bindCards(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-card-img]"), function(img){
+    var item = board().items[img.getAttribute("data-card-img")];
+    if(!item) return;
+    var candidates = displayCandidates(item);
+    var idx = 0;
+    img.addEventListener("error", function(){
+      idx++;
+      while(idx < candidates.length && candidates[idx] === img.src) idx++;
+      if(idx < candidates.length){ img.src = candidates[idx]; return; }
+      if(img.parentNode){
+        img.parentNode.innerHTML = titleOnlyHTML(item);
+      }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-card]"), function(el){
+    el.addEventListener("click", function(e){
+      e.stopPropagation();
+      var id = el.getAttribute("data-card");
+      selectedId = (selectedId === id) ? null : id;
+      render();
+    });
+    el.addEventListener("dragstart", function(e){
+      e.dataTransfer.setData("text/plain", el.getAttribute("data-card"));
+      e.dataTransfer.effectAllowed = "move";
+    });
+    el.addEventListener("dragover", function(e){ e.preventDefault(); });
+    el.addEventListener("drop", function(e){
+      e.preventDefault(); e.stopPropagation();
+      var dragId = e.dataTransfer.getData("text/plain");
+      var targetId = el.getAttribute("data-card");
+      if(dragId && dragId !== targetId) moveItemBefore(dragId, targetId);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-rank]"), function(el){
+    el.addEventListener("click", function(e){
+      e.stopPropagation();
+      openRankEdit(el.getAttribute("data-rank"));
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-row]"), function(row){
+    row.addEventListener("click", function(){
+      if(selectedId) moveItem(selectedId, row.getAttribute("data-row"));
+    });
+    row.addEventListener("dragover", function(e){ e.preventDefault(); row.classList.add("drop-hint"); });
+    row.addEventListener("dragleave", function(){ row.classList.remove("drop-hint"); });
+    row.addEventListener("drop", function(e){
+      e.preventDefault(); row.classList.remove("drop-hint");
+      var dragId = e.dataTransfer.getData("text/plain");
+      if(dragId) moveItem(dragId, row.getAttribute("data-row"));
+    });
+  });
+}
+
+/* ============ カード移動・操作 ============ */
+function locate(itemId){
+  var b = board();
+  var i = b.pool.indexOf(itemId);
+  if(i >= 0) return {list:b.pool, index:i, dest:"pool"};
+  for(var k=0;k<b.tiers.length;k++){
+    i = b.tiers[k].itemIds.indexOf(itemId);
+    if(i >= 0) return {list:b.tiers[k].itemIds, index:i, dest:b.tiers[k].id};
+  }
+  return null;
+}
+function destList(dest){
+  var b = board();
+  if(dest === "pool") return b.pool;
+  for(var i=0;i<b.tiers.length;i++) if(b.tiers[i].id === dest) return b.tiers[i].itemIds;
+  return b.pool;
+}
+function moveItem(itemId, dest){
+  var loc = locate(itemId);
+  if(!loc) return;
+  loc.list.splice(loc.index, 1);
+  destList(dest).push(itemId);
+  save(); render();
+}
+function moveItemBefore(itemId, targetId){
+  var loc = locate(itemId), tLoc = locate(targetId);
+  if(!loc || !tLoc) return;
+  loc.list.splice(loc.index, 1);
+  var idx = tLoc.list.indexOf(targetId);
+  tLoc.list.splice(idx < 0 ? tLoc.list.length : idx, 0, itemId);
+  save(); render();
+}
+function shiftItem(itemId, dir){
+  var loc = locate(itemId);
+  if(!loc) return;
+  var j = loc.index + dir;
+  if(j < 0 || j >= loc.list.length) return;
+  var tmp = loc.list[loc.index];
+  loc.list[loc.index] = loc.list[j];
+  loc.list[j] = tmp;
+  save(); render();
+}
+function deleteItem(itemId){
+  var b = board(), loc = locate(itemId);
+  if(loc) loc.list.splice(loc.index, 1);
+  delete b.items[itemId];
+  if(selectedId === itemId) selectedId = null;
+  save(); render();
+  if(searchResults.length) renderResults();
+}
+
+function renderActionBar(){
+  var bar = $("actionbar");
+  var b = board();
+  var item = selectedId ? b.items[selectedId] : null;
+  if(!item){
+    bar.classList.remove("show");
+    document.body.classList.remove("has-actionbar");
+    return;
+  }
+  bar.classList.add("show");
+  document.body.classList.add("has-actionbar");
+  $("abTitle").innerHTML = esc(item.title) + (item.artist ? " <span>" + esc(item.artist) + "</span>" : "") +
+    " <span>" + esc(CAT_LABEL[item.cat] || "") +
+    (item.year ? " · " + esc(item.year) : "") + "</span>";
+  var html = b.tiers.map(function(t){
+    return '<button type="button" class="ab-rank" data-move="' + esc(t.id) + '" style="background:' + esc(t.color) + ';color:' + textColorFor(t.color) + '">' + esc(t.label) + "</button>";
+  }).join("");
+  html += '<button type="button" class="ab-btn" data-move="pool">未配置</button>';
+  html += '<button type="button" class="ab-btn" id="abLeft" aria-label="左へ">←</button>';
+  html += '<button type="button" class="ab-btn" id="abRight" aria-label="右へ">→</button>';
+  html += '<button type="button" class="ab-btn" id="abRename">名前変更</button>';
+  html += '<button type="button" class="ab-btn danger" id="abDelete">削除</button>';
+  html += '<button type="button" class="ab-btn" id="abClose">閉じる</button>';
+  $("abRow").innerHTML = html;
+  Array.prototype.forEach.call($("abRow").querySelectorAll("[data-move]"), function(el){
+    el.addEventListener("click", function(){ moveItem(item.id, el.getAttribute("data-move")); });
+  });
+  $("abLeft").addEventListener("click", function(){ shiftItem(item.id, -1); });
+  $("abRight").addEventListener("click", function(){ shiftItem(item.id, 1); });
+  $("abRename").addEventListener("click", function(){
+    promptModal("カードの名前を変更", item.title, "タイトル", function(v){
+      item.title = v; save(); render();
+    });
+  });
+  $("abDelete").addEventListener("click", function(){
+    confirmModal("カードを削除", "「" + item.title + "」をこのtier表から削除します。", "削除", function(){
+      deleteItem(item.id);
+      toast("削除しました");
+    });
+  });
+  $("abClose").addEventListener("click", function(){ selectedId = null; render(); });
+}
+$("pool").addEventListener("click", function(){
+  if(selectedId) moveItem(selectedId, "pool");
+});
+$("pool").addEventListener("dragover", function(e){ e.preventDefault(); $("pool").classList.add("drop-hint"); });
+$("pool").addEventListener("dragleave", function(){ $("pool").classList.remove("drop-hint"); });
+$("pool").addEventListener("drop", function(e){
+  e.preventDefault(); $("pool").classList.remove("drop-hint");
+  var dragId = e.dataTransfer.getData("text/plain");
+  if(dragId) moveItem(dragId, "pool");
+});
+
+/* ============ ランク編集 ============ */
+function openRankEdit(tierId){
+  var b = board();
+  var idx = -1;
+  for(var i=0;i<b.tiers.length;i++) if(b.tiers[i].id === tierId) idx = i;
+  if(idx < 0) return;
+  var tier = b.tiers[idx];
+  var chosenColor = tier.color;
+  openSheet(
+    "<h3>ランク「" + esc(tier.label) + "」を編集</h3>" +
+    '<label class="fl">名前</label><input type="text" id="rkName" value="' + esc(tier.label) + '" maxlength="12">' +
+    '<label class="fl">色</label><div class="palette" id="rkPalette">' +
+      PALETTE.map(function(c){
+        return '<button type="button" class="swatch' + (c === tier.color ? " on" : "") + '" data-color="' + c + '" style="background:' + c + '" aria-label="色 ' + c + '"></button>';
+      }).join("") +
+    "</div>" +
+    '<div class="btn-row">' +
+      '<button class="btn" id="rkUp" type="button"' + (idx === 0 ? " disabled" : "") + ">↑ 上へ</button>" +
+      '<button class="btn" id="rkDown" type="button"' + (idx === b.tiers.length - 1 ? " disabled" : "") + ">↓ 下へ</button>" +
+    "</div>" +
+    '<div class="btn-row">' +
+      '<button class="btn danger" id="rkDelete" type="button">このランクを削除</button>' +
+      '<button class="btn primary" id="rkSave" type="button">保存</button>' +
+    "</div>" +
+    '<div class="note">ランクを削除すると、中のカードは「未配置」に戻ります。</div>'
+  );
+  Array.prototype.forEach.call($("rkPalette").querySelectorAll("[data-color]"), function(el){
+    el.addEventListener("click", function(){
+      chosenColor = el.getAttribute("data-color");
+      Array.prototype.forEach.call($("rkPalette").children, function(s){ s.classList.remove("on"); });
+      el.classList.add("on");
+    });
+  });
+  function applyNameColor(){
+    var v = $("rkName").value.trim();
+    if(v) tier.label = v;
+    if(chosenColor !== tier.color){
+      tier.color = chosenColor;
+      b.theme = null; /* 手動で色を変えたら色セット解除 */
+    }
+  }
+  $("rkSave").addEventListener("click", function(){
+    applyNameColor(); save(); closeSheet(); render();
+  });
+  $("rkUp").addEventListener("click", function(){
+    applyNameColor();
+    var tmp = b.tiers[idx - 1]; b.tiers[idx - 1] = b.tiers[idx]; b.tiers[idx] = tmp;
+    reapplyTheme(b);
+    save(); render(); openRankEdit(tierId);
+  });
+  $("rkDown").addEventListener("click", function(){
+    applyNameColor();
+    var tmp = b.tiers[idx + 1]; b.tiers[idx + 1] = b.tiers[idx]; b.tiers[idx] = tmp;
+    reapplyTheme(b);
+    save(); render(); openRankEdit(tierId);
+  });
+  $("rkDelete").addEventListener("click", function(){
+    confirmModal("ランクを削除", "「" + tier.label + "」を削除します。中身は未配置に戻ります。", "削除", function(){
+      b.pool = b.pool.concat(tier.itemIds);
+      b.tiers.splice(idx, 1);
+      reapplyTheme(b);
+      save(); render();
+      toast("ランクを削除しました");
+    });
+  });
+}
+$("addRankBtn").addEventListener("click", function(){
+  promptModal("ランクを追加", "", "例：D", function(v){
+    var b = board();
+    var color = PALETTE[b.tiers.length % PALETTE.length];
+    b.tiers.push({id:uid(), label:v, color:color, itemIds:[]});
+    reapplyTheme(b);
+    save(); render();
+  });
+});
+
+/* ============ ボード操作 ============ */
+$("boardSelect").addEventListener("change", function(){
+  state.activeBoardId = $("boardSelect").value;
+  selectedId = null;
+  save(); render();
+});
+$("newBoardBtn").addEventListener("click", function(){
+  promptModal("新しいtier表", "", "例：アニメ / 映画 / 番組", function(v){
+    var b = makeBoard(v);
+    state.boards.push(b);
+    state.activeBoardId = b.id;
+    selectedId = null;
+    save(); render();
+    toast("「" + v + "」を作成しました");
+  });
+});
+
+/* ============ ローカル追加 ============ */
+$("localAddBtn").addEventListener("click", function(){
+  var pendingDataUrl = "";
+  openSheet(
+    "<h3>ローカルから追加</h3>" +
+    '<label class="fl">タイトル</label><input type="text" id="laTitle" placeholder="作品名">' +
+    '<label class="fl">アーティスト（楽曲の場合・任意）</label><input type="text" id="laArtist" placeholder="アーティスト名">' +
+    '<label class="fl">カテゴリ</label><select id="laCat">' +
+      '<option value="manga">漫画</option><option value="anime">アニメ</option>' +
+      '<option value="movie">映画</option><option value="drama">ドラマ</option><option value="tv">番組</option><option value="music">楽曲</option><option value="other">その他</option>' +
+    "</select>" +
+    '<label class="fl">画像ファイル（端末から）</label><input type="file" id="laFile" accept="image/*">' +
+    '<img class="preview" id="laPreview" alt="">' +
+    '<label class="fl">または画像URL</label><input type="url" id="laUrl" placeholder="https://…">' +
+    '<div class="note">画像なしでも追加できます（タイトルだけのカードになります）。</div>' +
+    '<div class="btn-row"><button class="btn" id="laCancel" type="button">キャンセル</button>' +
+    '<button class="btn primary" id="laOk" type="button">未配置に追加</button></div>'
+  );
+  $("laFile").addEventListener("change", function(){
+    var f = $("laFile").files[0];
+    if(!f) return;
+    blobToDataURL(f).then(function(dataUrl){
+      pendingDataUrl = dataUrl;
+      var p = $("laPreview");
+      p.src = dataUrl; p.style.display = "block";
+      if(!$("laTitle").value.trim()) $("laTitle").value = f.name.replace(/\.[^.]+$/, "");
+    }).catch(function(){ toast("画像を読み込めませんでした"); });
+  });
+  $("laUrl").addEventListener("change", function(){
+    var u = $("laUrl").value.trim();
+    if(!u) return;
+    var p = $("laPreview");
+    p.src = u; p.style.display = "block";
+  });
+  $("laCancel").addEventListener("click", closeSheet);
+  $("laOk").addEventListener("click", function(){
+    var title = $("laTitle").value.trim();
+    if(!title){ toast("タイトルを入力してください"); return; }
+    var url = $("laUrl").value.trim();
+    var b = board();
+    var cat = $("laCat").value;
+    function finish(img){
+      var item = {id:uid(), title:title, cat:cat, img:img, artist:(cat === "music" ? $("laArtist").value.trim() : ""), source:"ローカル", sourceId:null, year:null};
+      b.items[item.id] = item;
+      b.pool.push(item.id);
+      save(); closeSheet(); render();
+      toast("「" + title + "」を未配置に追加しました");
+    }
+    if(pendingDataUrl || !url){ finish(pendingDataUrl || ""); return; }
+    toast("画像を取り込み中…");
+    importImage(url).then(function(dataUrl){ finish(dataUrl || url); });
+  });
+});
+
+/* ============ PNG書き出し ============ */
+function loadImg(src){
+  return new Promise(function(resolve){
+    if(!src){ resolve(null); return; }
+    var img = new Image();
+    var done = false;
+    var timer = setTimeout(function(){ if(!done){ done = true; resolve(null); } }, 6000);
+    img.onload = function(){ if(!done){ done = true; clearTimeout(timer); resolve(img); } };
+    img.onerror = function(){ if(!done){ done = true; clearTimeout(timer); resolve(null); } };
+    if(src.indexOf("data:") !== 0) img.crossOrigin = "anonymous";
+    img.src = src;
+  });
+}
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function wrapText(ctx, text, maxWidth, maxLines){
+  var lines = [], line = "";
+  for(var i=0;i<text.length;i++){
+    var test = line + text[i];
+    if(ctx.measureText(test).width > maxWidth && line){
+      lines.push(line); line = text[i];
+      if(lines.length >= maxLines) break;
+    }else line = test;
+  }
+  if(lines.length < maxLines && line) lines.push(line);
+  return lines;
+}
+
+/* PNG書き出し用タイポグラフィ（外部フォント非依存・端末のゴシックを使う） */
+var FONT_SANS = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';
+function measureSpaced(ctx, text, spacing){
+  var w = 0;
+  for(var i=0;i<text.length;i++) w += ctx.measureText(text[i]).width;
+  return text.length > 1 ? w + spacing * (text.length - 1) : w;
+}
+/* 字間を空けて描く（canvasのletterSpacing未対応環境でも同じ見た目になる手動描画） */
+function drawSpacedText(ctx, text, x, y, spacing, align){
+  var total = measureSpaced(ctx, text, spacing);
+  var cx = x;
+  if(align === "center") cx = x - total / 2;
+  else if(align === "right") cx = x - total;
+  var prevAlign = ctx.textAlign;
+  ctx.textAlign = "left";
+  for(var i=0;i<text.length;i++){
+    ctx.fillText(text[i], cx, y);
+    cx += ctx.measureText(text[i]).width + spacing;
+  }
+  ctx.textAlign = prevAlign;
+  return total;
+}
+function wrapTextSpaced(ctx, text, maxWidth, maxLines, spacing){
+  var lines = [], line = "";
+  for(var i=0;i<text.length;i++){
+    var test = line + text[i];
+    if(measureSpaced(ctx, test, spacing) > maxWidth && line){
+      lines.push(line); line = text[i];
+      if(lines.length >= maxLines) break;
+    }else line = test;
+  }
+  if(lines.length < maxLines && line) lines.push(line);
+  return lines;
+}
+/* 作品名（候補A: ゴシック太字＋字間）: カード幅に収まるまで文字を縮小する */
+function fitWorkTitle(ctx, title, maxWidth, maxLines, baseSize, minSize){
+  var size, spacing, lines;
+  for(size = baseSize; size >= minSize; size -= 0.5){
+    spacing = size * 0.06;
+    ctx.font = "800 " + size + "px " + FONT_SANS;
+    lines = wrapTextSpaced(ctx, title, maxWidth, maxLines, spacing);
+    if(lines.join("").length >= title.length) return {size:size, spacing:spacing, lines:lines};
+  }
+  size = minSize;
+  spacing = size * 0.06;
+  ctx.font = "800 " + size + "px " + FONT_SANS;
+  return {size:size, spacing:spacing, lines:wrapTextSpaced(ctx, title, maxWidth, maxLines, spacing)};
+}
+/* 書き出し用に画像を必ず描ける形（dataURL）にしてから読み込む */
+function ensureExportImage(item){
+  if(!item.img && !(item.altImgUrls && item.altImgUrls.length)) return Promise.resolve(null);
+  if(item.img && item.img.indexOf("data:") === 0) return loadImg(item.img);
+  return importImageCandidates(imageCandidates(item)).then(function(dataUrl){
+    if(dataUrl){
+      item._exportDataUrl = dataUrl;
+      return loadImg(dataUrl);
+    }
+    /* 最後の手段: weserv経由の画像をCORS付きで直接読む */
+    var candidates = imageCandidates(item);
+    function attempt(i){
+      if(i >= candidates.length) return Promise.resolve(null);
+      return loadImg(weservURL(candidates[i])).then(function(img){
+        return img || attempt(i + 1);
+      });
+    }
+    return attempt(0);
+  });
+}
+/* PNG内の作品名の大きさ（設定として保存。未設定時は小さめの70%がデフォルト） */
+function pngTitleScale(){
+  var v = Number(state.settings && state.settings.pngTitleScale);
+  if(!isFinite(v) || v <= 0) v = 0.7;
+  return Math.max(0.5, Math.min(1.3, v));
+}
+/* PNGに表タイトルを描くか（未設定時は表示＝従来通り） */
+function pngShowBoardTitle(){
+  return !(state.settings && state.settings.pngShowBoardTitle === false);
+}
+/* PNGのタイルに作品名を重ねるか。アプリ画面の表示設定とは独立。
+   未設定の既存データは、従来通りアプリ側の設定に合わせて見た目を変えない */
+function pngShowTileTitle(){
+  if(state.settings && typeof state.settings.pngShowTileTitle === "boolean"){
+    return state.settings.pngShowTileTitle;
+  }
+  return !!(state.settings && state.settings.showTitle);
+}
+function exportPNG(){
+  var b = board();
+  toast("PNGを作成中…");
+  /* cardInset: ラベル右〜1枚目と、満杯時の右端カード〜行の右端に同じ余白を確保する */
+  var cols = 8, card = 132, gap = 6, labelW = 118, pad = 18, titleH = 74;
+  var cardInset = 14, rowPadY = 10;
+  var width = pad * 2 + labelW + cardInset + cols * card + (cols - 1) * gap + cardInset;
+  var rowHeights = b.tiers.map(function(t){
+    var rows = Math.max(1, Math.ceil(t.itemIds.length / cols));
+    return rows * card + (rows - 1) * gap + rowPadY * 2;
+  });
+  var rowsHeight = rowHeights.reduce(function(a, x){ return a + x + 10; }, 0);
+  var jobs = [];
+  b.tiers.forEach(function(t){
+    t.itemIds.forEach(function(id){
+      var item = b.items[id];
+      if(!item) return;
+      jobs.push(ensureExportImage(item).then(function(img){
+        return {id:id, img:img, failed:!!(item.img && !img)};
+      }));
+    });
+  });
+  Promise.all(jobs).then(function(loaded){
+    var imgMap = {}, failedCount = 0, converted = false;
+    loaded.forEach(function(x){
+      imgMap[x.id] = x.img;
+      if(x.failed) failedCount++;
+    });
+    /* 書き出し時にdataURL化できたものは保存し直す */
+    b.tiers.forEach(function(t){
+      t.itemIds.forEach(function(id){
+        var item = b.items[id];
+        if(item && item._exportDataUrl){
+          item.img = item._exportDataUrl;
+          delete item._exportDataUrl;
+          converted = true;
+        }
+      });
+    });
+    if(converted){ save(); render(); }
+    /* 作品名の大きさを変えたら、読み込み済み画像のままプレビューを再生成する */
+    function drawPNG(titleScale){
+    /* 表タイトルを出さないときは、その分の高さも詰めて上余白だけ残す */
+    var curTitleH = pngShowBoardTitle() ? titleH : pad;
+    var height = curTitleH + rowsHeight + pad;
+    var canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    var ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#161616";
+    ctx.fillRect(0, 0, width, height);
+    ctx.textBaseline = "middle";
+    if(pngShowBoardTitle()){
+      ctx.fillStyle = "#f2f2f2";
+      ctx.font = "900 40px sans-serif";
+      ctx.fillText(b.name, pad, curTitleH / 2 + 2);
+      /* ロゴ候補2の直立版: MY=真鍮 / TIER=白、太字・字間少し広め */
+      ctx.font = "900 21px " + FONT_SANS;
+      ctx.textAlign = "left";
+      var logoSpacing = 1.1, logoGap = 7;
+      var myW = measureSpaced(ctx, "MY", logoSpacing);
+      var tierW = measureSpaced(ctx, "TIER", logoSpacing);
+      var logoX = width - pad - myW - logoGap - tierW;
+      ctx.fillStyle = "#c9a86a";
+      drawSpacedText(ctx, "MY", logoX, curTitleH / 2 + 2, logoSpacing, "left");
+      ctx.fillStyle = "#f5f1e8";
+      drawSpacedText(ctx, "TIER", logoX + myW + logoGap, curTitleH / 2 + 2, logoSpacing, "left");
+    }
+    var y = curTitleH;
+    b.tiers.forEach(function(t, ti){
+      var rh = rowHeights[ti];
+      ctx.fillStyle = "#2e2e2e";
+      roundRect(ctx, pad, y, width - pad * 2, rh, 18); ctx.fill();
+      ctx.fillStyle = t.color;
+      roundRect(ctx, pad, y, labelW, rh, 18); ctx.fill();
+      ctx.fillRect(pad + labelW - 18, y, 18, rh);
+      ctx.fillStyle = textColorFor(t.color);
+      ctx.font = "900 34px sans-serif";
+      ctx.textAlign = "center";
+      var labelLines = wrapText(ctx, t.label, labelW - 16, 3);
+      labelLines.forEach(function(line, li){
+        ctx.fillText(line, pad + labelW / 2, y + rh / 2 + (li - (labelLines.length - 1) / 2) * 38);
+      });
+      ctx.textAlign = "left";
+      t.itemIds.forEach(function(id, i){
+        var item = b.items[id];
+        if(!item) return;
+        var cx = pad + labelW + cardInset + (i % cols) * (card + gap);
+        var cy = y + rowPadY + Math.floor(i / cols) * (card + gap);
+        ctx.save();
+        roundRect(ctx, cx, cy, card, card, 12); ctx.clip();
+        var img = imgMap[id];
+        if(img){
+          var s = Math.min(img.naturalWidth, img.naturalHeight);
+          var sx = (img.naturalWidth - s) / 2;
+          ctx.drawImage(img, sx, 0, s, s, cx, cy, card, card);
+          if(pngShowTileTitle()){
+            /* 作品名は候補A: ゴシック太字＋字間、白文字、下部グラデーションの上。
+               画像なしのタイトルのみカードは下のelse側で常に文字を残す */
+            var fit = fitWorkTitle(ctx, item.title, card - 16, 2, 18 * titleScale, 9);
+            /* 楽曲は曲名の下にアーティストを小さめ・薄めで併記（大きさは作品名スライダー連動） */
+            var afit = showArtistFor(item)
+              ? fitWorkTitle(ctx, item.artist, card - 16, 1, Math.max(9, fit.size * 0.78), 7.5) : null;
+            var lineH = fit.size * 1.18;
+            var artistH = afit ? afit.size * 1.35 : 0;
+            var gradH = Math.round(fit.size * (fit.lines.length > 1 ? 3.4 : 2.9) + artistH);
+            var grad = ctx.createLinearGradient(0, cy + card - gradH, 0, cy + card);
+            grad.addColorStop(0, "rgba(0,0,0,0)");
+            grad.addColorStop(0.35, "rgba(0,0,0,.55)");
+            grad.addColorStop(1, "rgba(0,0,0,.82)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(cx, cy + card - gradH, card, gradH);
+            var bottomBase = cy + card - Math.max(11, fit.size * 0.85);
+            if(afit){
+              var aBase = cy + card - Math.max(9, afit.size * 0.8);
+              ctx.fillStyle = "rgba(255,255,255,.82)";
+              ctx.font = "600 " + afit.size + "px " + FONT_SANS;
+              drawSpacedText(ctx, afit.lines[0] || "", cx + 8, aBase, afit.spacing, "left");
+              bottomBase = aBase - afit.size * 1.3;
+            }
+            ctx.fillStyle = "#fff";
+            ctx.font = "800 " + fit.size + "px " + FONT_SANS;
+            fit.lines.forEach(function(line, li){
+              drawSpacedText(ctx, line, cx + 8,
+                bottomBase - (fit.lines.length - 1 - li) * lineH, fit.spacing, "left");
+            });
+          }
+        }else{
+          ctx.fillStyle = titleColor(item.title);
+          ctx.fillRect(cx, cy, card, card);
+          /* タイトルのみカードも候補A: ゴシック太字＋字間、白文字 */
+          var tfit = fitWorkTitle(ctx, item.title, card - 20, 4, 21 * titleScale, 10);
+          var tafit = showArtistFor(item)
+            ? fitWorkTitle(ctx, item.artist, card - 20, 2, Math.max(9.5, tfit.size * 0.72), 8) : null;
+          var tSpan = (tfit.lines.length - 1) * tfit.size * 1.3;
+          var taSpan = tafit ? tafit.size * 1.55 + (tafit.lines.length - 1) * tafit.size * 1.25 : 0;
+          var tFirst = cy + card / 2 - (tSpan + taSpan) / 2;
+          ctx.fillStyle = "#fff";
+          ctx.font = "800 " + tfit.size + "px " + FONT_SANS;
+          tfit.lines.forEach(function(line, li){
+            drawSpacedText(ctx, line, cx + card / 2,
+              tFirst + li * tfit.size * 1.3, tfit.spacing, "center");
+          });
+          if(tafit){
+            ctx.fillStyle = "rgba(255,255,255,.82)";
+            ctx.font = "600 " + tafit.size + "px " + FONT_SANS;
+            tafit.lines.forEach(function(line, li){
+              drawSpacedText(ctx, line, cx + card / 2,
+                tFirst + tSpan + tafit.size * 1.55 + li * tafit.size * 1.25, tafit.spacing, "center");
+            });
+          }
+          ctx.textAlign = "left";
+        }
+        ctx.restore();
+      });
+      y += rh + 10;
+    });
+    try{ return canvas.toDataURL("image/png"); }
+    catch(e){ return null; }
+    }
+    var titleScale = pngTitleScale();
+    var dataUrl = drawPNG(titleScale);
+    if(!dataUrl){ toast("画像の書き出しに失敗しました"); return; }
+    var fname = "my-tier-" + b.name.replace(/[\\/:*?"<>|]/g, "_") + ".png";
+    /* アーティスト併記の切替は、表に楽曲カードがあるときだけ出す */
+    var hasMusic = b.tiers.some(function(t){
+      return t.itemIds.some(function(id){
+        return !!(b.items[id] && b.items[id].cat === "music");
+      });
+    });
+    function segHTML(id, on, onLabel, offLabel){
+      return '<div class="seg" id="' + id + '">' +
+        '<button type="button" data-val="1"' + (on ? ' class="on"' : "") + ">" + onLabel + "</button>" +
+        '<button type="button" data-val="0"' + (!on ? ' class="on"' : "") + ">" + offLabel + "</button>" +
+        "</div>";
+    }
+    openSheet(
+      "<h3>PNG書き出し</h3>" +
+      '<img class="png-img" id="pngPreview" src="' + dataUrl + '" alt="tier表の画像">' +
+      '<div class="png-opt"><label>表タイトルを表示</label>' +
+      segHTML("pngBoardTitle", pngShowBoardTitle(), "表示する", "表示しない") + "</div>" +
+      '<div class="png-opt"><label>タイルに作品名を表示</label>' +
+      segHTML("pngTileTitle", pngShowTileTitle(), "表示する", "表示しない") + "</div>" +
+      '<div class="png-size"><label for="pngTitleSize">作品名の大きさ' +
+      '<output id="pngTitleSizeVal">' + Math.round(titleScale * 100) + "%</output></label>" +
+      '<input type="range" id="pngTitleSize" min="50" max="130" step="5" aria-label="作品名の大きさ" value="' + Math.round(titleScale * 100) + '"></div>' +
+      (hasMusic
+        ? '<div class="png-artist"><label>楽曲のアーティスト併記</label>' +
+          segHTML("pngArtist", state.settings.showArtist !== false, "併記する", "併記しない") + "</div>"
+        : "") +
+      '<div class="btn-row"><a class="dl-link" id="pngDownload" href="' + dataUrl + '" download="' + esc(fname) + '">ダウンロード</a>' +
+      '<button class="btn" id="pngClose" type="button">閉じる</button></div>' +
+      '<div class="note">スマホでは画像を長押しして保存もできます。未配置のカードは含まれません。' +
+      (failedCount ? "<br>※画像を取得できなかったカードが" + failedCount + "件あり、タイトルのみの表示になっています。" : "") +
+      "</div>"
+    );
+    var sizeInput = $("pngTitleSize");
+    function refreshPNG(){
+      var url = drawPNG(Number(sizeInput.value) / 100);
+      if(url){
+        $("pngPreview").src = url;
+        $("pngDownload").href = url;
+      }
+    }
+    function bindPngSeg(id, apply){
+      var box = $(id);
+      if(!box) return;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-val]"), function(el){
+        el.addEventListener("click", function(){
+          apply(el.getAttribute("data-val") === "1");
+          save();
+          Array.prototype.forEach.call(box.children, function(x){ x.classList.remove("on"); });
+          el.classList.add("on");
+          refreshPNG();
+        });
+      });
+    }
+    bindPngSeg("pngBoardTitle", function(on){ state.settings.pngShowBoardTitle = on; });
+    bindPngSeg("pngTileTitle", function(on){ state.settings.pngShowTileTitle = on; });
+    bindPngSeg("pngArtist", function(on){ state.settings.showArtist = on; render(); });
+    sizeInput.addEventListener("input", function(){
+      $("pngTitleSizeVal").textContent = sizeInput.value + "%";
+      refreshPNG();
+    });
+    sizeInput.addEventListener("change", function(){
+      state.settings.pngTitleScale = Number(sizeInput.value) / 100;
+      save();
+    });
+    $("pngClose").addEventListener("click", closeSheet);
+    if(failedCount) toast("画像を取得できなかったカードが" + failedCount + "件あります");
+  });
+}
+$("pngBtn").addEventListener("click", exportPNG);
+
+/* ============ バックアップ ============ */
+function exportBackup(){
+  var d = new Date();
+  var stamp = d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
+  var blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "my-tier-backup-" + stamp + ".json";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast("バックアップを書き出しました");
+}
+function importBackup(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var data = JSON.parse(reader.result);
+      if(!data.boards || !data.boards.length) throw new Error("bad");
+      confirmModal("バックアップを読み込む", "現在のデータを上書きします。よろしいですか？", "読み込む", function(){
+        state = data;
+        if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, tmdbKey:"", pngTitleScale:0.7, pngShowBoardTitle:true, pngShowTileTitle:true};
+        state.boards.forEach(function(x){ if(!("theme" in x)) x.theme = null; });
+        selectedId = null;
+        save(); render(); migrateRemoteImages();
+        toast("読み込みました");
+      });
+    }catch(e){ toast("読み込めないファイルです"); }
+  };
+  reader.readAsText(file);
+}
+
+/* ============ メニュー ============ */
+function openMenu(){
+  var b = board();
+  var sizes = [{v:60,label:"小"},{v:76,label:"中"},{v:96,label:"大"}];
+  openSheet(
+    "<h3>メニュー</h3>" +
+    '<button class="menu-item" id="mRename" type="button">tier表の名前を変更 <small>' + esc(b.name) + "</small></button>" +
+    '<button class="menu-item" id="mDup" type="button">このtier表を複製</button>' +
+    '<button class="menu-item" id="mDelete" type="button">このtier表を削除</button>' +
+    '<label class="fl">ランクの色セット（今のランク数 ' + b.tiers.length + ' に合わせて配色）</label><div id="mThemes">' +
+      THEMES.map(function(th){
+        var cols = themeColors(th, b.tiers.length);
+        return '<button type="button" class="theme-item' + (b.theme === th.id ? " on" : "") + '" data-theme="' + th.id + '">' +
+          '<span class="tname">' + esc(th.label) + "</span>" +
+          '<span class="tstrip">' + cols.map(function(c){ return '<i style="background:' + c + '"></i>'; }).join("") + "</span>" +
+          (b.theme === th.id ? '<span class="tmark">適用中</span>' : "") +
+        "</button>";
+      }).join("") +
+    "</div>" +
+    '<label class="fl">カードサイズ</label><div class="seg" id="mSize">' +
+      sizes.map(function(s){
+        return '<button type="button" data-size="' + s.v + '"' + (state.settings.cardSize === s.v ? ' class="on"' : "") + ">" + s.label + " " + s.v + "px</button>";
+      }).join("") +
+    "</div>" +
+    '<label class="fl">カード上のタイトル表示</label><div class="seg" id="mTitle">' +
+      '<button type="button" data-title="1"' + (state.settings.showTitle ? ' class="on"' : "") + ">表示する</button>" +
+      '<button type="button" data-title="0"' + (!state.settings.showTitle ? ' class="on"' : "") + ">表示しない</button>" +
+    "</div>" +
+    '<label class="fl">楽曲のアーティスト併記</label><div class="seg" id="mArtist">' +
+      '<button type="button" data-artist="1"' + (state.settings.showArtist !== false ? ' class="on"' : "") + ">併記する</button>" +
+      '<button type="button" data-artist="0"' + (state.settings.showArtist === false ? ' class="on"' : "") + ">併記しない</button>" +
+    "</div>" +
+    '<label class="fl">TMDB APIキー（任意・映画/ドラマ/番組検索を強化）</label>' +
+    '<input type="text" id="mTmdb" value="' + esc(state.settings.tmdbKey || "") + '" placeholder="未設定でもBangumiで検索できます（設定時は日本版ポスター優先）" autocomplete="off">' +
+    '<label class="fl">データ</label>' +
+    '<button class="menu-item" id="mBackup" type="button">バックアップJSONを書き出す</button>' +
+    '<button class="menu-item" id="mRestore" type="button">バックアップJSONを読み込む</button>' +
+    '<input type="file" id="mRestoreFile" accept="application/json,.json" hidden>' +
+    '<div class="btn-row"><button class="btn primary" id="mClose" type="button">閉じる</button></div>' +
+    '<div class="note">MY TIER v0.5.1 ／ データはこの端末のブラウザ内に保存されます。' +
+    ((state.settings.tmdbKey || "").trim() ? "<br>This product uses the TMDB API but is not endorsed or certified by TMDB." : "") +
+    '</div>'
+  );
+  $("mRename").addEventListener("click", function(){
+    promptModal("tier表の名前を変更", b.name, "名前", function(v){
+      b.name = v; save(); render();
+    });
+  });
+  $("mDup").addEventListener("click", function(){
+    var copy = JSON.parse(JSON.stringify(b));
+    copy.id = uid();
+    copy.name = b.name + " のコピー";
+    copy.tiers.forEach(function(t){ t.id = uid(); });
+    state.boards.push(copy);
+    state.activeBoardId = copy.id;
+    selectedId = null;
+    save(); closeSheet(); render();
+    toast("複製しました");
+  });
+  $("mDelete").addEventListener("click", function(){
+    if(state.boards.length <= 1){ toast("最後の1枚は削除できません"); return; }
+    confirmModal("tier表を削除", "「" + b.name + "」を削除します。元に戻せません。", "削除", function(){
+      state.boards = state.boards.filter(function(x){ return x.id !== b.id; });
+      state.activeBoardId = state.boards[0].id;
+      selectedId = null;
+      save(); render();
+      toast("削除しました");
+    });
+  });
+  Array.prototype.forEach.call($("mThemes").querySelectorAll("[data-theme]"), function(el){
+    el.addEventListener("click", function(){
+      var th = findTheme(el.getAttribute("data-theme"));
+      applyTheme(b, el.getAttribute("data-theme"));
+      save(); closeSheet(); render();
+      toast("色セット「" + (th ? th.label : "") + "」を適用しました");
+    });
+  });
+  Array.prototype.forEach.call($("mSize").querySelectorAll("[data-size]"), function(el){
+    el.addEventListener("click", function(){
+      state.settings.cardSize = Number(el.getAttribute("data-size"));
+      save(); render(); openMenu();
+    });
+  });
+  Array.prototype.forEach.call($("mTitle").querySelectorAll("[data-title]"), function(el){
+    el.addEventListener("click", function(){
+      state.settings.showTitle = el.getAttribute("data-title") === "1";
+      save(); render(); openMenu();
+    });
+  });
+  Array.prototype.forEach.call($("mArtist").querySelectorAll("[data-artist]"), function(el){
+    el.addEventListener("click", function(){
+      state.settings.showArtist = el.getAttribute("data-artist") === "1";
+      save(); render(); openMenu();
+    });
+  });
+  $("mTmdb").addEventListener("change", function(){
+    state.settings.tmdbKey = $("mTmdb").value.trim();
+    save(); updateTmdbBanner();
+    toast(state.settings.tmdbKey ? "TMDBキーを保存しました" : "TMDBキーを消去しました");
+  });
+  $("mBackup").addEventListener("click", exportBackup);
+  $("mRestore").addEventListener("click", function(){ $("mRestoreFile").click(); });
+  $("mRestoreFile").addEventListener("change", function(){
+    var f = $("mRestoreFile").files[0];
+    if(f) importBackup(f);
+  });
+  $("mClose").addEventListener("click", closeSheet);
+}
+$("menuBtn").addEventListener("click", openMenu);
+
+/* ============ 検索UI・初期化 ============ */
+function updateTmdbBanner(){
+  var banner = $("tmdbBanner");
+  if(!banner) return;
+  var hasKey = !!((state.settings.tmdbKey || "").trim());
+  banner.hidden = hasKey || !(searchCat === "movie" || searchCat === "drama" || searchCat === "tv" || searchCat === "all");
+  var credit = $("tmdbCredit");
+  if(credit) credit.hidden = !hasKey;
+}
+function saveTmdbKeyFromBanner(){
+  var v = $("tmdbKeyInput").value.trim();
+  if(!v){ toast("APIキーを貼り付けてください"); return; }
+  state.settings.tmdbKey = v;
+  save();
+  $("tmdbKeyInput").value = "";
+  updateTmdbBanner();
+  toast("TMDBキーを保存しました。海外作品も検索できます");
+  if($("searchInput").value.trim()) runSearch();
+}
+$("tmdbKeySave").addEventListener("click", saveTmdbKeyFromBanner);
+$("tmdbKeyInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); saveTmdbKeyFromBanner(); }
+});
+function renderChips(){
+  $("catChips").innerHTML = CATS.map(function(c){
+    return '<button type="button" class="chip' + (c.id === searchCat ? " on" : "") + '" data-cat="' + c.id + '">' + c.label + "</button>";
+  }).join("");
+  Array.prototype.forEach.call($("catChips").querySelectorAll("[data-cat]"), function(el){
+    el.addEventListener("click", function(){
+      searchCat = el.getAttribute("data-cat");
+      renderChips(); updateTmdbBanner();
+      if($("searchInput").value.trim()) runSearch();
+    });
+  });
+}
+$("searchBtn").addEventListener("click", runSearch);
+$("searchInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); runSearch(); }
+});
+function openSearch(){
+  updateTmdbBanner();
+  $("searchPanel").hidden = false;
+  document.body.classList.add("search-open");
+  setTimeout(function(){ $("searchInput").focus(); }, 60);
+}
+function closeSearch(){
+  $("searchPanel").hidden = true;
+  document.body.classList.remove("search-open");
+}
+$("toggleSearchBtn").addEventListener("click", openSearch);
+$("searchCloseBtn").addEventListener("click", closeSearch);
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && !$("searchPanel").hidden) closeSearch();
+});
+renderChips();
+render();
+migrateRemoteImages();
+</script>
+<script>
+/* PWA: service worker登録（http/httpsで開いたときだけ。単体HTMLをファイルで開いても壊れない） */
+if ("serviceWorker" in navigator &&
+    (location.protocol === "https:" || location.protocol === "http:")) {
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
