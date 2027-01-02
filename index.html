@@ -254,12 +254,18 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
   body.has-actionbar .toast{bottom:calc(var(--actionbar-h,180px) + 14px)}
+  /* 起動時: IndexedDBから読み込むまでの間だけ表示し、操作を受け付けない */
+  .boot-loading{
+    position:fixed;inset:0;z-index:200;background:#161616;color:#aaa;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:700;letter-spacing:.08em;
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="head-in">
-    <div class="logo-wrap"><div class="logo" aria-label="MY TIER"><span class="my">MY</span> TIER</div><div class="ver">v0.7.2</div></div>
+    <div class="logo-wrap"><div class="logo" aria-label="MY TIER"><span class="my">MY</span> TIER</div><div class="ver">v0.8.0</div></div>
     <select id="boardSelect" aria-label="tier表を選ぶ"></select>
     <button class="hbtn" id="newBoardBtn" type="button">＋新規</button>
     <button class="hbtn" id="menuBtn" type="button" aria-label="メニュー">☰</button>
@@ -323,6 +329,7 @@
   <div class="sheet" id="sheet"></div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="boot-loading" id="bootLoading">読み込み中…</div>
 
 <script>
 "use strict";
@@ -418,24 +425,209 @@ function makeTiers(){
 function makeBoard(name){
   return {id:uid(), name:name, tiers:makeTiers(), pool:[], items:{}, theme:"classic"};
 }
+function defaultSettings(){
+  return {cardSize:76, showTitle:true, showArtist:true, showAuthor:true, tmdbKey:"", pngTitleScale:0.7, pngTitleMode:"fit", pngShowBoardTitle:true, pngShowTileTitle:true, pngTileRatio:"1:1", pngCropPos:"center"};
+}
 function defaultState(){
   var b = makeBoard("漫画");
-  return {boards:[b], activeBoardId:b.id, settings:{cardSize:76, showTitle:true, showArtist:true, showAuthor:true, tmdbKey:"", pngTitleScale:0.7, pngTitleMode:"fit", pngShowBoardTitle:true, pngShowTileTitle:true, pngTileRatio:"1:1", pngCropPos:"center"}};
+  return {boards:[b], activeBoardId:b.id, settings:defaultSettings()};
 }
-var state;
-try{
-  var raw = localStorage.getItem(LS_KEY);
-  state = raw ? JSON.parse(raw) : defaultState();
-  if(!state.boards || !state.boards.length) state = defaultState();
-  if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, showAuthor:true, tmdbKey:"", pngTitleScale:0.7, pngTitleMode:"fit", pngShowBoardTitle:true, pngShowTileTitle:true, pngTileRatio:"1:1", pngCropPos:"center"};
-}catch(e){ state = defaultState(); }
-state.boards.forEach(function(b){
-  if(!("theme" in b)){
-    var classic = themeColors(THEMES[0], b.tiers.length);
-    var isClassic = b.tiers.every(function(t, i){ return t.color === classic[i]; });
-    b.theme = isClassic ? "classic" : null;
-  }
-});
+/* 読み込んだ状態の不足項目を補う。不正なデータならnull */
+function normalizeState(data){
+  if(!data || !data.boards || !data.boards.length) return null;
+  var s = data;
+  var ds = defaultSettings();
+  if(!s.settings) s.settings = ds;
+  else for(var k in ds) if(!(k in s.settings)) s.settings[k] = ds[k];
+  s.boards.forEach(function(b){
+    if(!b.tiers || !b.tiers.length) b.tiers = makeTiers();
+    if(!b.pool) b.pool = [];
+    if(!b.items) b.items = {};
+    if(!("theme" in b)){
+      var classic = themeColors(THEMES[0], b.tiers.length);
+      var isClassic = b.tiers.every(function(t, i){ return t.color === classic[i]; });
+      b.theme = isClassic ? "classic" : null;
+    }
+  });
+  var activeOk = s.boards.some(function(b){ return b.id === s.activeBoardId; });
+  if(!activeOk) s.activeBoardId = s.boards[0].id;
+  return s;
+}
+function countCards(s){
+  var n = 0;
+  (s.boards || []).forEach(function(b){ n += Object.keys(b.items || {}).length; });
+  return n;
+}
+
+/* ============ 保存（IndexedDB） ============
+   v0.7.2まではlocalStorage（1サイト約5〜10MB上限）に表紙画像(dataURL)ごと
+   保存していたため、登録数が増えると「保存容量が不足しています」になった。
+   スマホ本体の空き容量とは無関係の、ブラウザ側の枠の問題。
+   v0.8.0からはIndexedDB（数百MB以上使える）へ保存する。
+   旧データは起動時に移行し、書き込んで読み戻して検証（ボード数・カード数一致）
+   できるまでlocalStorage側の旧データは消さない（そのまま残す）。
+   移行済みかどうかはIndexedDB側のレコード有無で判定するので二重移行しない。
+   IndexedDBが使えない環境・移行失敗時は、従来通りlocalStorageで動かす。 */
+var IDB_NAME = "my-tier-db";
+var IDB_STORE = "kv";
+var IDB_KEY = "stateV2";
+/* IndexedDB保存に失敗してlocalStorageへ退避した時刻。
+   次回起動時にIndexedDB側より新しければ、退避分を採用して再移行を試みる
+   （古いIndexedDBレコードに上書きされて直近の変更が消えるのを防ぐ） */
+var LS_FALLBACK_KEY = "tierLogV1FallbackAt";
+var state = defaultState();
+var storageMode = "idb"; /* "idb" | "local"（フォールバック） */
+var storageReady = false;
+var migratedFromLocal = false;
+var saveQueue = Promise.resolve();
+var pendingSnapshot = null;
+var saveScheduled = false;
+
+var idbPromise = null;
+function openIDB(){
+  if(idbPromise) return idbPromise;
+  idbPromise = new Promise(function(resolve, reject){
+    if(!window.indexedDB){ reject(new Error("indexedDB unavailable")); return; }
+    var req;
+    try{ req = indexedDB.open(IDB_NAME, 1); }
+    catch(e){ reject(e); return; }
+    req.onupgradeneeded = function(){ req.result.createObjectStore(IDB_STORE); };
+    req.onsuccess = function(){ resolve(req.result); };
+    req.onerror = function(){ reject(req.error || new Error("indexedDB open failed")); };
+    req.onblocked = function(){ reject(new Error("indexedDB blocked")); };
+  });
+  idbPromise.catch(function(){ idbPromise = null; });
+  return idbPromise;
+}
+function idbGet(key){
+  return openIDB().then(function(db){
+    return new Promise(function(resolve, reject){
+      var rq = db.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).get(key);
+      rq.onsuccess = function(){ resolve(rq.result); };
+      rq.onerror = function(){ reject(rq.error || new Error("indexedDB get failed")); };
+    });
+  });
+}
+function idbPut(key, value){
+  return openIDB().then(function(db){
+    return new Promise(function(resolve, reject){
+      var tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(value, key);
+      /* トランザクション完了まで待って「書けた」ことにする */
+      tx.oncomplete = function(){ resolve(); };
+      tx.onerror = function(){ reject(tx.error || new Error("indexedDB put failed")); };
+      tx.onabort = function(){ reject(tx.error || new Error("indexedDB put aborted")); };
+    });
+  });
+}
+function withTimeout(promise, ms){
+  return Promise.race([
+    promise,
+    new Promise(function(resolve, reject){
+      setTimeout(function(){ reject(new Error("storage timeout")); }, ms);
+    })
+  ]);
+}
+function readLocalState(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(!raw) return null;
+    return normalizeState(JSON.parse(raw));
+  }catch(e){ return null; }
+}
+function stateRecord(s){
+  return {
+    state:s,
+    migratedFrom:migratedFromLocal ? LS_KEY : null,
+    savedAt:Date.now(),
+    boardCount:s.boards.length,
+    cardCount:countCards(s)
+  };
+}
+/* ブラウザの自動整理でデータを消されにくくする */
+function requestPersistentStorage(){
+  try{
+    if(navigator.storage && navigator.storage.persist){
+      var check = navigator.storage.persisted
+        ? navigator.storage.persisted()
+        : Promise.resolve(false);
+      check.then(function(persisted){
+        if(!persisted) return navigator.storage.persist();
+      }).catch(function(){});
+    }
+  }catch(e){}
+}
+function fallbackAt(){
+  try{ return Number(localStorage.getItem(LS_FALLBACK_KEY)) || 0; }
+  catch(e){ return 0; }
+}
+function clearFallbackMark(){
+  try{ localStorage.removeItem(LS_FALLBACK_KEY); }catch(e){}
+}
+/* candidateをIndexedDBへ書いて読み戻し、ボード数・カード数一致を検証する */
+function migrateToIDB(candidate){
+  return idbPut(IDB_KEY, stateRecord(candidate))
+    .then(function(){ return idbGet(IDB_KEY); })
+    .then(function(back){
+      var bs = back && normalizeState(back.state);
+      if(!bs ||
+         bs.boards.length !== candidate.boards.length ||
+         countCards(bs) !== countCards(candidate)){
+        throw new Error("migration verify failed");
+      }
+      clearFallbackMark();
+      state = candidate;
+      storageMode = "idb";
+      storageReady = true;
+    });
+}
+function initStorage(){
+  requestPersistentStorage();
+  return withTimeout(idbGet(IDB_KEY), 5000).then(function(record){
+    if(record && record.state){
+      var s = normalizeState(record.state);
+      if(s){
+        /* localStorageへの退避分がIndexedDBより新しければ、そちらを採用して再移行 */
+        var fbAt = fallbackAt();
+        if(fbAt && record.savedAt && fbAt > record.savedAt){
+          var local = readLocalState();
+          if(local){
+            migratedFromLocal = true;
+            return migrateToIDB(local).then(function(){
+              return {migrated:false, recovered:true};
+            }, function(){
+              state = local;
+              storageMode = "local";
+              storageReady = true;
+              return {migrated:false, fallback:true, hadLocal:true};
+            });
+          }
+        }
+        state = s;
+        migratedFromLocal = !!record.migratedFrom;
+        storageMode = "idb";
+        storageReady = true;
+        return {migrated:false};
+      }
+    }
+    /* IndexedDBにまだ無い → localStorageの旧データ（あれば）を移行する。
+       検証OKでもlocalStorage側の旧データは消さずにそのまま残す */
+    var local2 = readLocalState();
+    var candidate = local2 || defaultState();
+    migratedFromLocal = !!local2;
+    return migrateToIDB(candidate).then(function(){
+      return {migrated:!!local2, cardCount:countCards(candidate)};
+    });
+  }).catch(function(err){
+    /* IndexedDBが使えない／移行失敗 → 従来のlocalStorageで動かす（旧データはそのまま） */
+    var local = readLocalState();
+    state = local || defaultState();
+    migratedFromLocal = false;
+    storageMode = "local";
+    storageReady = true;
+    return {migrated:false, fallback:true, hadLocal:!!local};
+  });
+}
 
 var selectedId = null;
 var searchCat = "manga";
@@ -446,10 +638,86 @@ function board(){
   for(var i=0;i<state.boards.length;i++) if(state.boards[i].id === state.activeBoardId) return state.boards[i];
   return state.boards[0];
 }
-function save(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
-  catch(e){ toast("保存容量が不足しています。カードを整理してください"); }
+function saveToLocalStorage(s, quiet){
+  try{
+    localStorage.setItem(LS_KEY, JSON.stringify(s));
+    return true;
+  }catch(e){
+    if(!quiet) toast("保存容量が不足しています。カードを整理してください");
+    return false;
+  }
 }
+/* 保存は非同期キューで直列化する。連続操作でも最後の状態が確実に書かれ、
+   途中の古いスナップショットで上書きされることはない（待機分は最新に集約） */
+function save(){
+  if(!storageReady) return saveQueue;
+  if(storageMode === "local"){
+    saveToLocalStorage(state);
+    return Promise.resolve();
+  }
+  try{ pendingSnapshot = JSON.parse(JSON.stringify(state)); }
+  catch(e){ pendingSnapshot = state; }
+  if(!saveScheduled){
+    saveScheduled = true;
+    saveQueue = saveQueue.then(flushSaves, flushSaves);
+  }
+  return saveQueue;
+}
+function flushSaves(){
+  if(!pendingSnapshot){
+    saveScheduled = false;
+    return Promise.resolve();
+  }
+  var snap = pendingSnapshot;
+  pendingSnapshot = null;
+  if(storageMode === "local"){
+    saveToLocalStorage(snap);
+    return flushSaves();
+  }
+  return idbPut(IDB_KEY, stateRecord(snap)).then(function(){
+    clearFallbackMark();
+    return flushSaves();
+  }, function(err){
+    /* IndexedDBへの保存失敗は無言にしない。収まるならlocalStorageへ退避し、
+       退避時刻を記録して次回起動時に再移行を試みる。以後の保存も退避先へ */
+    if(saveToLocalStorage(snap, true)){
+      try{ localStorage.setItem(LS_FALLBACK_KEY, String(Date.now())); }catch(e){}
+      storageMode = "local";
+      toast("保存先でエラーが発生したため、予備の保存先に保存しました");
+    }else{
+      toast("保存に失敗しました。メニューからバックアップJSONを書き出してください");
+    }
+    return flushSaves();
+  });
+}
+function formatBytes(n){
+  if(n < 1024) return n + "B";
+  if(n < 1024 * 1024) return Math.round(n / 1024) + "KB";
+  if(n < 1024 * 1024 * 1024) return (n / 1048576).toFixed(1) + "MB";
+  return (n / 1073741824).toFixed(2) + "GB";
+}
+/* メニューにカード総数・保存先・使用量を小さく表示する */
+function updateStorageInfo(){
+  var el = document.getElementById("mStorageInfo");
+  if(!el) return;
+  var base = "カード" + countCards(state) + "枚 ／ 保存先：" +
+    (storageMode === "idb" ? "IndexedDB" : "localStorage（従来方式）");
+  el.textContent = base;
+  try{
+    if(navigator.storage && navigator.storage.estimate){
+      navigator.storage.estimate().then(function(est){
+        if(est && typeof est.usage === "number" && document.getElementById("mStorageInfo") === el){
+          el.textContent = base + " ／ 使用量 約" + formatBytes(est.usage);
+        }
+      }).catch(function(){});
+    }
+  }catch(e){}
+}
+/* 動作確認用（保存先・件数の参照と、保存完了を待つため） */
+window.__myTierStorage = function(){
+  return {mode:storageMode, ready:storageReady, boards:state.boards.length, cards:countCards(state)};
+};
+window.__myTierSave = function(){ return save(); };
 function toast(msg){
   var t = document.getElementById("toast");
   t.textContent = msg;
@@ -500,13 +768,14 @@ function confirmModal(title, body, okLabel, onOk){
 function blobToDataURL(blob){
   return new Promise(function(resolve, reject){
     function draw(img, w, h){
-      var scale = Math.min(1, 300 / w);
+      /* 新規取り込み分は少し強めに圧縮（最大260×390・画質0.78。既存画像はそのまま） */
+      var scale = Math.min(1, 260 / w, 390 / h);
       var cw = Math.max(1, Math.round(w * scale));
       var ch = Math.max(1, Math.round(h * scale));
       var c = document.createElement("canvas");
       c.width = cw; c.height = ch;
       c.getContext("2d").drawImage(img, 0, 0, cw, ch);
-      resolve(c.toDataURL("image/jpeg", 0.82));
+      resolve(c.toDataURL("image/jpeg", 0.78));
     }
     if(window.createImageBitmap){
       createImageBitmap(blob).then(function(bm){ draw(bm, bm.width, bm.height); }).catch(function(){ fallback(); });
@@ -2126,9 +2395,8 @@ function importBackup(file){
       var data = JSON.parse(reader.result);
       if(!data.boards || !data.boards.length) throw new Error("bad");
       confirmModal("バックアップを読み込む", "現在のデータを上書きします。よろしいですか？", "読み込む", function(){
-        state = data;
-        if(!state.settings) state.settings = {cardSize:76, showTitle:true, showArtist:true, showAuthor:true, tmdbKey:"", pngTitleScale:0.7, pngTitleMode:"fit", pngShowBoardTitle:true, pngShowTileTitle:true, pngTileRatio:"1:1", pngCropPos:"center"};
-        state.boards.forEach(function(x){ if(!("theme" in x)) x.theme = null; });
+        /* 旧バージョンのJSONもそのまま読める（形式は従来通り） */
+        state = normalizeState(data) || data;
         selectedId = null;
         save(); render(); migrateRemoteImages();
         toast("読み込みました");
@@ -2181,7 +2449,7 @@ function openMenu(){
     '<button class="menu-item" id="mRestore" type="button">バックアップJSONを読み込む</button>' +
     '<input type="file" id="mRestoreFile" accept="application/json,.json" hidden>' +
     '<div class="btn-row"><button class="btn primary" id="mClose" type="button">閉じる</button></div>' +
-    '<div class="note">MY TIER v0.7.2 ／ データはこの端末内に保存されます。' +
+    '<div class="note">MY TIER v0.8.0 ／ データはこの端末内に保存されます。<br><span id="mStorageInfo"></span>' +
     ((state.settings.tmdbKey || "").trim() ? "<br>This product uses the TMDB API but is not endorsed or certified by TMDB." : "") +
     '</div>'
   );
@@ -2255,6 +2523,7 @@ function openMenu(){
     if(f) importBackup(f);
   });
   $("mClose").addEventListener("click", closeSheet);
+  updateStorageInfo();
 }
 $("menuBtn").addEventListener("click", openMenu);
 
@@ -2313,8 +2582,19 @@ document.addEventListener("keydown", function(e){
   if(e.key === "Escape" && !$("searchPanel").hidden) closeSearch();
 });
 renderChips();
-render();
-migrateRemoteImages();
+/* 保存データを読み込んで（必要なら旧localStorageから移行して）から描画する */
+initStorage().then(function(info){
+  render();
+  updateTmdbBanner();
+  migrateRemoteImages();
+  var boot = $("bootLoading");
+  if(boot) boot.remove();
+  if(info.migrated){
+    toast("保存先を移行しました。容量に余裕ができました");
+  }else if(info.fallback && info.hadLocal){
+    toast("新しい保存先へ移行できなかったため、従来の方法で保存しています");
+  }
+});
 </script>
 <script>
 /* PWA: service worker登録（http/httpsで開いたときだけ。単体HTMLをファイルで開いても壊れない） */
